@@ -1870,21 +1870,24 @@ func peddler_selftest() -> void:
 		var rt: Array = PEDDLERS[pid]["route"]
 		for i in rt.size() - 1:
 			ok_path = ok_path and not walk_path(snap_walk(rt[i]), snap_walk(rt[i + 1])).is_empty()
-	var n: Dictionary = {}
-	for x in npcs:
-		if x["id"] == "peddler":
-			n = x
 	var sets := 0
 	for i in 400:
 		sets += 1 if roll_stock().any(func(e): return e.has("set")) else 0
-	gold = 99999
-	cur_ped = n
-	shop_kind = "peddler"
-	shop_mode = 0
-	var before: int = (n["stock"] as Array).size()
+	var saved_inv := inv
+	var saved_gear := gear
+	var saved_peddler := cur_ped
+	var saved_stats := stats
+	inv = {}
+	gear = []
+	stats = {}
+	gold = 100
+	cur_ped = {"stock": [{"id": "potion", "p": 15}]}
 	home_shop_pick({"pd": 0})
-	var ok_buy: bool = (n["stock"] as Array).size() == before - 1
-	shop_kind = ""
+	var ok_buy: bool = cur_ped["stock"].is_empty() and inv.get("potion", 0) == 1 and gold == 85
+	inv = saved_inv
+	gear = saved_gear
+	cur_ped = saved_peddler
+	stats = saved_stats
 	gold = g0
 	print("PEDDLER selftest: маршруты=%s покупка=%s комплектов=%d/400" % [ok_path, ok_buy, sets])
 
