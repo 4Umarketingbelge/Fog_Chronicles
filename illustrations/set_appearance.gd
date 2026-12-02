@@ -93,6 +93,7 @@ func texture(base: Texture2D, direction: String, parts: Dictionary) -> Texture2D
 		c(hand.x - 1, hand.y, 2.8, Color(STYLES[parts["ring"]][1]))
 	last_keys[pose_name] = parts.duplicate()
 	last_textures[pose_name] = tex()
+	last_textures[pose_name].set_meta("ground_gap", base.get_meta("ground_gap", 0.0))
 	return last_textures[pose_name]
 
 

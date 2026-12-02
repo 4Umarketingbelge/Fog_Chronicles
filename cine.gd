@@ -78,11 +78,15 @@ func shadow(n: Node2D, c: Vector2, rx: float, ry: float, al := 0.3) -> void:
 func hero(n: Node2D, pos: Vector2, sc := 2.0, dir := "down", fr := 0, mod := Color.WHITE) -> void:
 	var tx: Texture2D = m.equipped_hero(dir, m.wardrobe.worn_sets(m.equip))
 	var feet := pos + Vector2(8, 19) * sc
-	shadow(n, feet, 6 * sc, 2 * sc, 0.25 * mod.a)
-	var lift := 0.8 * sc if fr > 0 else 0.0
-	var left := feet.x - 11.0 * sc if dir != "left" else feet.x + 11.0 * sc
-	var width := 22.0 * sc if dir != "left" else -22.0 * sc
-	n.draw_texture_rect(tx, Rect2(left, feet.y - 22.0 * sc - lift, width, 22.0 * sc), false, mod)
+	shadow(n, feet, 5 * sc, 1.2 * sc, 0.18 * mod.a)
+	var frame: Rect2 = m.ground_frame(tx, feet, Vector2.ONE * 22.0 * sc)
+	if fr > 0:
+		frame.position.y += 0.3 * sc
+		frame.size.y -= 0.3 * sc
+	if dir == "left":
+		frame.position.x += frame.size.x
+		frame.size.x = -frame.size.x
+	n.draw_texture_rect(tx, frame, false, mod)
 
 
 func mon(n: Node2D, e: Dictionary, ctr: Vector2, size: float, mod := Color.WHITE, flip := false) -> void:

@@ -186,6 +186,7 @@ var fade_t := -10.0
 var flash_t := -10.0
 var craft_open := ""
 var craft_sel := 0
+var craft_qty := 1
 var shop_mode := 0
 var shop_items: Array = []
 
@@ -1393,7 +1394,7 @@ func _process(delta: float) -> void:
 				say("Сорвалась…")
 			if t > grow_t:
 				if grow_t > 0.0:
-					grow_step()
+					grow_step(false)
 				grow_t = t + 240.0
 			if not dlg_active and choice.is_empty() and not menu_open and not shop_open and craft_open == "" and fishing.is_empty():
 				update_walk(delta)
@@ -2135,24 +2136,28 @@ func place_special() -> void:
 		map[bp2.y][bp2.x] = "l"
 
 
-func bed_at(p: Vector2i) -> void:
+func bed_at(p: Vector2i, page := 0) -> void:
 	var b: Dictionary = beds.get(p, {})
 	if b.is_empty():
+		var seeds := D.SEEDS.filter(func(id): return inv.get(id, 0) > 0)
 		var opts: Array = []
-		for sid in D.SEEDS:
-			if inv.get(sid, 0) > 0 and opts.size() < 3:
-				var sid2: String = sid
-				opts.append(["Посадить: %s (есть %d)" % [D.ITEMS[sid]["name"], inv[sid]], 0, func(): plant(p, sid2)])
-		if opts.is_empty():
-			say("Пустая грядка. Посадить можно траву, бруснику, лён, лепесток или гриб — а у тебя их нет.")
+		if seeds.is_empty():
+			say("Пустая грядка. Для посадки подойдут трава, брусника, лён, лепесток, гриб, мята или рябина.")
 			return
+		for sid in seeds.slice(page * 4, (page + 1) * 4):
+			opts.append(["Посадить %s  ·  запас %d" % [D.ITEMS[sid]["name"], inv[sid]], 0, func(): plant(p, sid)])
+		if seeds.size() > 4:
+			opts.append(["Другие семена" if page == 0 else "Предыдущие семена", 0, func(): bed_at(p, 1 - page)])
 		opts.append(["Ничего.", 0, Callable()])
-		ask("Грядка свободна. Что посадить? (урожай — через 2 дня, спи в кровати)", opts)
+		ask("Что посадить? Урожай созреет после двух ночей.", opts)
 		return
 	if int(b["stage"]) < 2:
 		say("Растёт: %s. Ещё %d дн. до урожая." % [D.ITEMS[b["seed"]]["name"], 2 - int(b["stage"])])
 		return
 	var n := randi_range(2, 4) + (1 if rank() >= 2 else 0)
+	if not craft_space({}, b["seed"], n):
+		show_toast("Освободи место в сумках для урожая")
+		return
 	add_item(b["seed"], n)
 	beds.erase(p)
 	stats["harvested"] = stats.get("harvested", 0) + n
@@ -2163,6 +2168,8 @@ func bed_at(p: Vector2i) -> void:
 
 
 func plant(p: Vector2i, sid: String) -> void:
+	if tile_at(p) != "R" or beds.has(p) or sid not in D.SEEDS or inv.get(sid, 0) < 1:
+		return
 	remove_item(sid)
 	beds[p] = {"seed": sid, "stage": 0}
 	stats["planted"] = stats.get("planted", 0) + 1
@@ -2192,9 +2199,10 @@ func collect_coop() -> void:
 	music.play_sfx("coin")
 
 
-func grow_step() -> void:
-	for p in beds:
-		beds[p]["stage"] = mini(2, int(beds[p]["stage"]) + 1)
+func grow_step(advance_beds := true) -> void:
+	if advance_beds:
+		for p in beds:
+			beds[p]["stage"] = mini(2, int(beds[p]["stage"]) + 1)
 	for p in nodes:
 		if nodes[p].get("plot", false):
 			nodes[p]["cd"] = 0
@@ -2477,29 +2485,63 @@ func open_shop(lst := D.SHOP) -> void:
 func open_craft(station: String) -> void:
 	craft_open = station
 	craft_sel = 0
+	craft_qty = 1
 
 
 func craft_list() -> Array:
 	return D.RECIPES.filter(func(rc): return rc["st"] == craft_open)
 
 
-func can_craft(rc: Dictionary) -> bool:
-	if gold < rc["gold"]:
-		return false
+func craft_resource_limit(rc: Dictionary) -> int:
+	var limit := 99
+	var price := int(rc["gold"])
+	if price > 0:
+		limit = mini(limit, gold / price)
 	for k in rc["mats"]:
-		if inv.get(k, 0) < rc["mats"][k]:
-			return false
-	return true
+		limit = mini(limit, int(inv.get(k, 0)) / int(rc["mats"][k]))
+	return limit
 
 
-func craft(rc: Dictionary) -> bool:
-	if not can_craft(rc):
+func craft_space(consumed: Dictionary, out: String, units: int, reused_gear := 0) -> bool:
+	var before := used_slots()
+	var after := before - reused_gear
+	var affected := consumed.duplicate()
+	if not D.ITEMS[out].has("slot") and not affected.has(out):
+		affected[out] = 0
+	for id in affected:
+		if D.ITEMS[id].get("kind", "") == "key":
+			continue
+		var count := int(inv.get(id, 0))
+		var left := count - int(affected[id]) + (units if id == out else 0)
+		var stack := float(D.stack_limit(id))
+		after += ceili(float(left) / stack) - ceili(float(count) / stack)
+	if D.ITEMS[out].has("slot"):
+		after += units
+	return after <= maxi(before, capacity())
+
+
+func craft_materials(rc: Dictionary, qty: int) -> Dictionary:
+	var need := {}
+	for id in rc["mats"]:
+		need[id] = int(rc["mats"][id]) * qty
+	return need
+
+
+func can_craft(rc: Dictionary, qty := 1) -> bool:
+	return qty > 0 and qty <= craft_resource_limit(rc) and craft_space(craft_materials(rc, qty), rc["out"], int(rc.get("n", 1)) * qty)
+
+
+func craft(rc: Dictionary, qty := 1) -> bool:
+	if not can_craft(rc, qty):
 		return false
-	gold -= rc["gold"]
-	take_items(rc["mats"])
-	var count: int = rc.get("n", 1)
+	var need := craft_materials(rc, qty)
+	if not take_items(need):
+		return false
+	gold -= int(rc["gold"]) * qty
+	var count: int = int(rc.get("n", 1)) * qty
 	add_item(rc["out"], count)
-	stats["crafted"] = stats.get("crafted", 0) + 1
+	stats["crafted"] = stats.get("crafted", 0) + qty
+	last_craft = rc["out"]
 	music.play_sfx("levelup")
 	show_toast("Создано: %s ×%d" % [D.ITEMS[rc["out"]]["name"], count])
 	return true
@@ -2510,13 +2552,22 @@ func craft_input(dir: String, ok: bool, back: bool) -> void:
 	if back:
 		craft_open = ""
 		music.play_sfx("cursor")
+	elif lst.is_empty():
+		return
 	elif dir == "up" or dir == "down":
 		craft_sel = posmod(craft_sel + (1 if dir == "down" else -1), lst.size())
+		craft_qty = 1
+		music.play_sfx("cursor")
+	elif dir == "left" or dir == "right":
+		craft_qty = clampi(craft_qty + (1 if dir == "right" else -1), 1, maxi(1, craft_resource_limit(lst[craft_sel])))
 		music.play_sfx("cursor")
 	elif ok:
-		if not craft(lst[craft_sel]):
+		var recipe: Dictionary = lst[craft_sel]
+		if craft(recipe, craft_qty):
+			craft_qty = mini(craft_qty, maxi(1, craft_resource_limit(recipe)))
+		else:
 			music.play_sfx("miss")
-			show_toast("Не хватает материалов или монет")
+			show_toast("Не хватает материалов или монет" if craft_resource_limit(recipe) < craft_qty else "Освободи место в сумках")
 
 
 func talk_kid() -> void:
@@ -4284,9 +4335,18 @@ func draw_air(rect: Rect2, tone: Color, count: int, speed: float) -> void:
 
 
 func contact_shadow(center: Vector2, radius: Vector2) -> void:
-	ell(center, radius, Color("#191629", 0.13))
-	ell(center, radius * 0.72, Color("#151321", 0.19))
-	ell(center, radius * 0.46, Color("#100e19", 0.18))
+	ell(center, radius, Color("#191629", 0.08))
+	ell(center, radius * 0.72, Color("#151321", 0.10))
+	ell(center, radius * 0.46, Color("#100e19", 0.17))
+
+
+func ground_frame(sprite: Texture2D, feet: Vector2, size: Vector2) -> Rect2:
+	var gap := float(sprite.get_meta("ground_gap", 0.0)) * size.y
+	return Rect2(feet + Vector2(-size.x * 0.5, gap - size.y), size)
+
+
+func hovers(id: String) -> bool:
+	return id in ["bat", "owl", "frostowl", "wisp", "wraith", "voidwisp"]
 
 
 func draw_ground(kind: String, tile: Vector2i, area: Rect2, alpha := 1.0) -> void:
@@ -4299,7 +4359,16 @@ func draw_ground(kind: String, tile: Vector2i, area: Rect2, alpha := 1.0) -> voi
 func draw_world_tile(key: String, tile: Vector2i, pos: Vector2) -> void:
 	var kind := key.get_slice(":", 0)
 	var area := Rect2(pos, Vector2(16, 16))
-	if kind in ["sign", "rock", "flower", "fence", "soil", "hive", "coop", "board", "beacon", "pgate", "pgopen"]:
+	if kind in ["flower", "soil", "hive", "coop", "wbench", "oven"]:
+		draw_ground("hfloor" if kind in ["wbench", "oven"] else "grass", tile, area)
+		if kind == "flower" and nodes.has(tile) and int(nodes[tile]["cd"]) <= 0:
+			return
+		var prop := "flower%d" % posmod(tile.x * 17 + tile.y * 13, 3) if kind == "flower" else kind
+		var width := 9.0 + posmod(tile.x + tile.y, 3) if kind == "flower" else 16.0
+		var sw := sin(t * 1.8 + tile.x * 0.9 + tile.y) * 0.45 if kind == "flower" else 0.0
+		var visual := painted.garden_prop(prop)
+		draw_texture_rect(visual, ground_frame(visual, pos + Vector2(8 + sw, 15), Vector2.ONE * width), false)
+	elif kind in ["sign", "rock", "fence", "board", "beacon", "pgate", "pgopen"]:
 		draw_ground("grass", tile, area)
 		var scenery_key := "decor:" + key
 		if not cache.has(scenery_key):
@@ -4311,9 +4380,9 @@ func draw_world_tile(key: String, tile: Vector2i, pos: Vector2) -> void:
 		if kind in ["tree", "pine"]:
 			# Anchor the trunk while allowing adjacent canopies to overlap.
 			var size := 18.0 + posmod(tile.x * 17 + tile.y * 11, 5)
-			var tree := Rect2(pos + Vector2(8.0 - size / 2.0, 16.0 - size), Vector2.ONE * size)
+			var trunk := painted.prop(kind)
 			var drift := 0.3 * sin(t * 0.7 + tile.x * 0.38 + tile.y)
-			draw_texture_rect(painted.prop(kind), Rect2(tree.position + Vector2(drift, 0), tree.size), false)
+			draw_texture_rect(trunk, ground_frame(trunk, pos + Vector2(8 + drift, 16), Vector2.ONE * size), false)
 		else:
 			draw_texture_rect(painted.prop(kind), area, false)
 	else:
@@ -4332,17 +4401,18 @@ func draw_painted_house(house: Dictionary, camera: Vector2) -> void:
 		var roof: Color = house["roof"]
 		prop = "red_house" if roof.r >= maxf(roof.g, roof.b) else ("blue_house" if roof.b > roof.g else "green_house")
 	var sprite := painted.prop(prop)
-	contact_shadow(bottom + Vector2(width * 0.48, -1), Vector2(width * 0.48, 4.2))
-	draw_texture_rect(sprite, Rect2(bottom - Vector2(0, width + 5), Vector2(width, width + 5)), false)
+	var feet := bottom + Vector2(width * 0.5, -1)
+	contact_shadow(feet, Vector2(width * 0.45, 2.8))
+	draw_texture_rect(sprite, ground_frame(sprite, feet, Vector2(width, width + 5)), false)
 
 
 func draw_walking(sprite: Texture2D, feet: Vector2, flip: bool, step: float, hop: float, tint: Color, hero_view := "") -> void:
-	contact_shadow(feet, Vector2(5.5, 2.2))
-	var lean := step * 0.10
-	var stretch := 1.0 + absf(step) * 0.04
-	var position := feet + Vector2(0, hop - absf(step) * 1.3 + sin(t * 2.6) * 0.23)
+	contact_shadow(feet, Vector2(4.8, 1.35) * lerpf(1.0, 0.65, minf(1.0, absf(hop) / 8.0)))
+	var lean := step * 0.055
+	var stretch := 1.0 + absf(step) * 0.018 + sin(t * 2.6) * 0.012
+	var position := feet + Vector2(0, hop)
 	var pose := Transform2D(lean, Vector2(-1.0 if flip else 1.0, stretch), 0.0, position)
-	var body := Rect2(-11, -22, 22, 22)
+	var body := ground_frame(sprite, Vector2.ZERO, Vector2(22, 22))
 	if hero_view != "":
 		draw_held_weapon(hero_view, body, pose)
 	draw_set_transform_matrix(pose)
@@ -4352,11 +4422,11 @@ func draw_walking(sprite: Texture2D, feet: Vector2, flip: bool, step: float, hop
 		var texture_width := sprite.get_width()
 		var seam := texture_width * 0.77
 		var upper := Rect2(0, 0, texture_width, seam)
-		draw_texture_rect_region(sprite, Rect2(-11, -22, 22, 16.94), upper, tint)
+		draw_texture_rect_region(sprite, Rect2(body.position, Vector2(22, 16.94)), upper, tint)
 		for foot in 2:
 			var lift := 1.2 * maxf(0.0, step * (-1.0 if foot == 0 else 1.0))
 			var leg := Rect2(foot * texture_width / 2.0, seam, texture_width / 2.0, texture_width - seam)
-			draw_texture_rect_region(sprite, Rect2(-11 + foot * 11, -5.06, 11, 5.06 - lift), leg, tint)
+			draw_texture_rect_region(sprite, Rect2(body.position + Vector2(foot * 11, 16.94), Vector2(11, 5.06 - lift)), leg, tint)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -4385,8 +4455,10 @@ func draw_npc(n: Dictionary, c0: Vector2) -> void:
 		var art_data: Dictionary = n["col"]
 		var sz: float = art_data["size"]
 		var bt: Texture2D = small_mon(art_data) if art_data.has("art") else painted.monster(art_data["mon"])
-		contact_shadow(pos + Vector2(8, 15), Vector2(sz * 0.38, 3))
-		draw_texture_rect(bt, Rect2(pos + Vector2(8 - sz / 2, 16 - sz + sin(t * 2.5)), Vector2(sz, sz)), false)
+		var ground := pos + Vector2(8, 15)
+		var hover := -3.0 + sin(t * 2.5) if hovers(art_data["mon"]) else 0.0
+		contact_shadow(ground, Vector2(sz * 0.31, 1.8))
+		draw_texture_rect(bt, ground_frame(bt, ground + Vector2(0, hover), Vector2.ONE * sz), false)
 		return
 	var step := sin(float(n["prog"]) / 16.0 * TAU) if n["moving"] else 0.0
 	var palette := Color(n["col"].get("shirt", Color.WHITE)).lerp(Color.WHITE, 0.68)
@@ -4648,28 +4720,47 @@ func draw_craft() -> void:
 	var lst := craft_list()
 	box(Rect2(14, 8, 292, 164))
 	txt(Vector2(24, 24), "Кузница" if craft_open == "forge" else "Алхимия", 11)
-	txt(Vector2(24, 24), "Монеты: %d" % gold, 9, Color("#8a6a10"), HORIZONTAL_ALIGNMENT_RIGHT, 272)
+	txt(Vector2(24, 24), "%d мон." % gold, 9, Color("#805932"), HORIZONTAL_ALIGNMENT_RIGHT, 272)
+	if lst.is_empty():
+		return
 	var first := clampi(craft_sel - 5, 0, maxi(0, lst.size() - 8))
 	for i in range(first, mini(lst.size(), first + 8)):
 		var rc: Dictionary = lst[i]
 		var y := 30 + (i - first) * 13
-		if i == craft_sel:
-			chip.bg_color = Color("#ece2cc")
-			chip.draw(get_canvas_item(), Rect2(20, y, 280, 12))
-		var ok := can_craft(rc)
-		var result: String = D.ITEMS[rc["out"]]["name"]
-		if rc.has("n"):
-			result += " ×%d" % rc["n"]
-		txt(Vector2(26, y + 10), ("✓ " if ok else "   ") + result, 9, INK if ok else Color("#8a80a0"))
-		txt(Vector2(26, y + 10), ("%d мон." % rc["gold"]) if rc["gold"] > 0 else "", 8, Color("#6a6078"), HORIZONTAL_ALIGNMENT_RIGHT, 270)
-	draw_line(Vector2(20, 137), Vector2(300, 137), Color("#d8cfbf"), 1.0)
+		var ready := can_craft(rc)
+		chip.bg_color = Color("#d9cbb4") if i == craft_sel else Color("#ede0c9")
+		chip.draw(get_canvas_item(), Rect2(20, y, 143, 12))
+		draw_texture_rect(item_icon(rc["out"]), Rect2(22, y, 12, 12), false)
+		txt(Vector2(38, y + 9), D.ITEMS[rc["out"]]["name"], 8,
+			INK if ready else Color("#6a5a70"), HORIZONTAL_ALIGNMENT_LEFT, 119)
 	var sel: Dictionary = lst[craft_sel]
-	var parts := []
-	for k in sel["mats"]:
-		parts.append("%s %d/%d" % [D.ITEMS[k]["name"], inv.get(k, 0), sel["mats"][k]])
-	var lines := wrap_text("Нужно: " + ", ".join(parts) + ".  " + D.item_desc(sel["out"]) + "   [Z — создать, X — выйти]", 270, 8)
-	for i in mini(3, lines.size()):
-		txt(Vector2(24, 149 + i * 10), lines[i], 8, Color("#4a4058"))
+	var result_count := int(sel.get("n", 1)) * craft_qty
+	var ready := can_craft(sel, craft_qty)
+	var accent := Color("#e7bd77") if ready else Color("#c4aec1")
+	chip.bg_color = Color("#342b3b")
+	chip.draw(get_canvas_item(), Rect2(169, 30, 130, 107))
+	draw_texture_rect(item_icon(sel["out"]), Rect2(173, 35, 29, 29), false)
+	var title := wrap_text("%s ×%d" % [D.ITEMS[sel["out"]]["name"], result_count], 90, 8)
+	for i in mini(2, title.size()):
+		txt(Vector2(203, 47 + i * 9), title[i], 8, PAPER)
+	draw_line(Vector2(174, 66), Vector2(294, 66), Color("#665365"))
+	var y := 70
+	for id in sel["mats"]:
+		var need := int(sel["mats"][id]) * craft_qty
+		var have := int(inv.get(id, 0))
+		draw_texture_rect(item_icon(id), Rect2(174, y, 12, 12), false)
+		txt(Vector2(189, y + 9), D.ITEMS[id]["name"], 7, PAPER, HORIZONTAL_ALIGNMENT_LEFT, 70)
+		txt(Vector2(256, y + 9), "%d / %d" % [have, need], 7,
+			Color("#c2d5a5") if have >= need else Color("#ffb5a9"), HORIZONTAL_ALIGNMENT_RIGHT, 38)
+		y += 13
+	txt(Vector2(174, 124), "‹  %d  ›" % craft_qty, 9, PAPER)
+	txt(Vector2(218, 124), "%d мон." % (int(sel["gold"]) * craft_qty), 8, accent, HORIZONTAL_ALIGNMENT_RIGHT, 75)
+	var hint := "← / → — количество  ·  Z — создать  ·  X — выйти"
+	if not ready:
+		hint = "Освободи место в сумках" if craft_resource_limit(sel) >= craft_qty else "Не хватает материалов или монет"
+	txt(Vector2(24, 151), hint, 8, Color("#4a4058"))
+	txt(Vector2(24, 163), D.item_desc(sel["out"]), 7, Color("#6a6078"), HORIZONTAL_ALIGNMENT_LEFT, 270)
+
 
 # ---------- бой ----------
 
@@ -4691,19 +4782,19 @@ func draw_battle() -> void:
 	var ex := lerpf(160, 0, ez)
 	var hx := lerpf(-150, 0, ez)
 	var big: bool = enemy["boss"]
-	contact_shadow(Vector2(232 + ex, 101), Vector2(33, 6))
-	contact_shadow(Vector2(86 + hx, 137), Vector2(23, 5))
 	var et := mon_tex(enemy)
 	var es := Vector2.ONE * (esize() + 10)
-	var floating: bool = enemy["sp"] in ["wisp", "wraith", "voidwisp", "frostowl"]
-	var bob := sin(t * 2.2) * (3.0 if floating else 0.9)
+	var floating := hovers(enemy["sp"])
+	var bob := -5.0 + sin(t * 2.2) * 2.4 if floating else 0.0
 	if not enemy_gone:
-		var feet := Vector2(232 + ex, 102 + bob) + enemy_off() + bsh
+		var grounded := Vector2(232 + ex, 102) + enemy_off()
+		contact_shadow(grounded, Vector2(es.x * (0.25 if floating else 0.31), 3.2))
+		var feet := grounded + Vector2(0, bob) + bsh.round()
 		var hk := clampf(1.0 - (t - blink_t) / 0.2, 0.0, 1.0)
 		var breathe := sin(t * 2.4) * 0.025
 		var scl := Vector2(1.0 + hk * 0.14 - breathe * 0.5, 1.0 - hk * 0.12 + breathe)
-		draw_set_transform(feet, sin(t * 1.7) * (0.028 if floating else 0.013), scl)
-		var frame := Rect2(-es.x / 2, -es.y, es.x, es.y)
+		draw_set_transform(feet, sin(t * 1.7) * 0.028 if floating else 0.0, scl)
+		var frame := ground_frame(et, Vector2.ZERO, es)
 		draw_texture_rect(et, frame, false)
 		if t - blink_t < 0.1:
 			draw_texture_rect(et, frame, false, Color(2.2, 1.9, 1.7, 0.42))
@@ -4713,16 +4804,22 @@ func draw_battle() -> void:
 	var sh := Vector2(randf_range(-2, 2), 0) if t - shake_t < 0.3 else Vector2.ZERO
 	if not pet().is_empty():
 		var bp := painted.monster(pet()["sp"])
-		contact_shadow(Vector2(36 + hx, 136), Vector2(12, 3))
-		draw_texture_rect(bp, Rect2(21 + hx, 108 + sin(t * 3.0) * 1.5, 30, 30), false)
-	var hero_feet := Vector2(86 + hx, 139) + sh + hero_off() + bsh
+		var ground := Vector2(36 + hx, 137)
+		var lift := -3.0 + sin(t * 3.0) if hovers(pet()["sp"]) else 0.0
+		contact_shadow(ground, Vector2(8, 1.8))
+		draw_texture_rect(bp, ground_frame(bp, ground + Vector2(0, lift), Vector2(30, 30)), false)
+	var hero_motion := hero_off()
+	var hero_ground := Vector2(86 + hx, 139) + sh + Vector2(hero_motion.x, 0)
+	contact_shadow(hero_ground, Vector2(18, 2.8))
+	var hero_feet := hero_ground + Vector2(0, hero_motion.y) + bsh.round()
 	var pose := Transform2D(sin(t * 2.2) * 0.018, Vector2(1.0, 1.0 + sin(t * 2.8) * 0.016), 0.0, hero_feet)
-	var body := Rect2(-43, -86, 86, 86)
+	var parts := wardrobe.worn_sets(equip)
+	var fighter := equipped_hero("battle", parts)
+	var body := ground_frame(fighter, Vector2.ZERO, Vector2(86, 86))
 	draw_held_weapon("battle", body, pose)
 	draw_set_transform_matrix(pose)
-	var parts := wardrobe.worn_sets(equip)
 	var tunic := Color.WHITE if parts.has("chest") else Color(hero_look()["shirt"]).lerp(Color.WHITE, 0.9)
-	draw_texture_rect(equipped_hero("battle", parts), body, false, tunic)
+	draw_texture_rect(fighter, body, false, tunic)
 	draw_set_transform(bsh.round())
 	if t - flash_t < 0.25:
 		draw_rect(Rect2(0, 0, VW, VH), Color(1, 1, 1, 0.5 * (1.0 - (t - flash_t) / 0.25)))
@@ -7047,14 +7144,18 @@ func world_click(m: Vector2, wheel: String, right: bool) -> void:
 		if right or not Rect2(14, 8, 292, 164).has_point(m):
 			craft_input("", false, true)
 			return
+		if Rect2(170, 112, 52, 23).has_point(m):
+			craft_input("left" if m.x < 193 else "right", false, false)
+			return
 		var n := craft_list().size()
 		var first := clampi(craft_sel - 5, 0, maxi(0, n - 8))
 		for i in range(first, mini(n, first + 8)):
-			if Rect2(20, 30 + (i - first) * 13, 280, 12).has_point(m):
+			if Rect2(20, 30 + (i - first) * 13, 143, 12).has_point(m):
 				if craft_sel == i:
 					craft_input("", true, false)
 				else:
 					craft_sel = i
+					craft_qty = 1
 					music.play_sfx("cursor")
 				return
 		return
@@ -8297,8 +8398,8 @@ func wb_list() -> Array:
 
 func ref_ok(rf: Dictionary) -> bool:
 	if rf.has("g"):
-		return int(rf["g"]) < gear.size()
-	return rf.has("i") and inv.has(rf["i"])
+		return int(rf["g"]) >= 0 and int(rf["g"]) < gear.size()
+	return rf.has("i") and inv.get(rf["i"], 0) > 0
 
 
 func ref_name(rf: Dictionary) -> String:
@@ -8358,6 +8459,8 @@ func craft_preview() -> Dictionary:
 
 func craft_preview_raw() -> Dictionary:
 	if craft_a.is_empty() or craft_b.is_empty() or not ref_ok(craft_a) or not ref_ok(craft_b):
+		return {}
+	if craft_a == craft_b and (craft_a.has("g") or inv.get(craft_a.get("i", ""), 0) < 2):
 		return {}
 	var a := craft_a
 	var b := craft_b
@@ -8436,6 +8539,16 @@ func craft_do() -> void:
 		var tmp := a
 		a = b
 		b = tmp
+	if pv.has("out"):
+		var consumed := {}
+		for part in [a, b]:
+			if part.has("i"):
+				var id: String = part["i"]
+				consumed[id] = int(consumed.get(id, 0)) + 1
+		if not craft_space(consumed, pv["out"], int(pv.get("n", 1)), 1 if a.has("g") else 0):
+			show_toast("Освободи место в сумках")
+			music.play_sfx("miss")
+			return
 	var ok := randf() < float(pv["ch"])
 	var msg := ""
 	match pv["k"]:
@@ -8566,8 +8679,10 @@ func draw_wb(lst: Array, X: float) -> void:
 		return
 	draw_list(lst, X, func(rf): return craft_label(rf), func(rf): return craft_right(rf), 28, 162)
 	var px := 182.0
-	box(Rect2(px, 28, 124, 108))
-	txt(Vector2(px + 6, 40), "Верстак", 9, Color("#6a6078"))
+	chip.bg_color = Color("#342b3b")
+	chip.draw(get_canvas_item(), Rect2(px, 28, 124, 108))
+	draw_texture_rect(painted.garden_prop("wbench"), Rect2(px + 101, 30, 17, 17), false)
+	txt(Vector2(px + 6, 40), "Верстак", 9, Color("#e7bd77"))
 	var sl := [craft_a, craft_b]
 	for i in 2:
 		var y := 46.0 + i * 22
@@ -8576,19 +8691,20 @@ func draw_wb(lst: Array, X: float) -> void:
 		var nm := ref_name(rf) if (not rf.is_empty() and ref_ok(rf)) else ("— первая вещь —" if i == 0 else "— вторая вещь —")
 		var lines := wrap_text(nm, 92, 7)
 		for li in mini(2, lines.size()):
-			txt(Vector2(px + 28, y + 8 + li * 8), lines[li], 7, INK if not rf.is_empty() else Color("#9a90a8"))
+			txt(Vector2(px + 28, y + 8 + li * 8), lines[li], 7, PAPER if not rf.is_empty() else Color("#c1aab8"))
 		if i == 0:
-			txt(Vector2(px + 12, y + 30), "+", 9, Color("#6a6078"))
+			txt(Vector2(px + 12, y + 30), "+", 9, Color("#e7bd77"))
+	draw_line(Vector2(px + 6, 92), Vector2(px + 118, 92), Color("#665365"))
 	var pv := craft_preview()
 	if not pv.is_empty():
 		var ch := float(pv["ch"])
-		var cc := Color("#1e9a2a") if ch >= 0.6 else (Color("#c08010") if ch >= 0.3 else Color("#c83a3a"))
+		var cc := Color("#c2d5a5") if ch >= 0.6 else (Color("#e7bd77") if ch >= 0.3 else Color("#ffb5a9"))
 		if pv.get("hidden", false):
-			cc = Color("#c08010")
+			cc = Color("#e7bd77")
 		txt(Vector2(px + 6, 102), "→ " + ("✗" if pv["k"] == "none" else ("?" if pv.get("hidden", false) else "%d%%" % roundi(ch * 100))) + ("  верстак +15%" if pv.get("bench", false) else ""), 9, cc)
 		var l2 := wrap_text(pv["name"], 110, 7)
 		for li in mini(2, l2.size()):
-			txt(Vector2(px + 6, 113 + li * 8), l2[li], 7, INK)
+			txt(Vector2(px + 6, 113 + li * 8), l2[li], 7, PAPER)
 	var sel = lst[mini(menu_sel, lst.size() - 1)]
 	var help := "Выбери две вещи (Z) и нажми «Соединить». Почти всё сочетается, но крафт может провалиться."
 	if not pv.is_empty():
@@ -9079,11 +9195,11 @@ func make_dissolve_noise() -> ImageTexture:
 func start_dissolve() -> void:
 	var et := mon_tex(enemy)
 	var es := Vector2.ONE * (esize() + 10)
-	var top := Vector2(232 - es.x / 2, 102 - es.y)
+	var top := ground_frame(et, Vector2(232, 102), es).position
 	var source_size := et.get_size()
 	dissolver.texture = et
 	dissolver.region_enabled = true
-	dissolver.region_rect = Rect2(Vector2.ZERO, source_size * Vector2(1.0, 1.0 - 6.0 / es.y))
+	dissolver.region_rect = Rect2(Vector2.ZERO, source_size)
 	dissolver.position = top.round()
 	dissolver.scale = es / source_size
 	var dm := dissolver.material as ShaderMaterial
@@ -9273,22 +9389,15 @@ func gather(p: Vector2i) -> void:
 func draw_special(p: Vector2i, at: Vector2) -> void:
 	if beds.has(p):
 		var b: Dictionary = beds[p]
-		var st0 := int(b["stage"])
-		var gc := Color("#4ab040")
-		if st0 == 0:
-			for i in 3:
-				draw_rect(Rect2(at + Vector2(4 + i * 4, 9), Vector2(1, 1)), Color("#d8c090"))
-		elif st0 == 1:
-			for i in 3:
-				var sx := at.x + 4 + i * 4
-				draw_line(Vector2(sx, at.y + 11), Vector2(sx, at.y + 7), gc, 1.0)
-				draw_rect(Rect2(sx - 1, at.y + 6, 3, 2), gc.lightened(0.2))
-		else:
-			var sw0 := sin(t * 2.0 + p.x) * 0.8
-			draw_texture_rect(item_icon(b["seed"]), Rect2(at + Vector2(2 + sw0, 1), Vector2(12, 12)), false)
-			var tw := 0.5 + 0.5 * sin(t * 5.0 + p.x * 1.3)
-			draw_rect(Rect2(at + Vector2(13, 2), Vector2(1, 3)), Color(1, 1, 0.8, tw))
-			draw_rect(Rect2(at + Vector2(12, 3), Vector2(3, 1)), Color(1, 1, 0.8, tw))
+		var stage := clampi(int(b["stage"]), 0, 2)
+		var crop := painted.crop(b["seed"], stage)
+		if crop != null:
+			var size: float = [6.0, 10.0, 14.0][stage]
+			var sway := sin(t * 1.8 + p.x * 0.8 + p.y) * (0.25 + 0.13 * stage)
+			draw_texture_rect(crop, Rect2(at + Vector2(8 - size / 2.0 + sway, 13 - size), Vector2.ONE * size), false)
+		if stage == 2:
+			var light := Color("#ffe4aa", 0.38 + 0.26 * sin(t * 3.2 + p.x))
+			cine_lib.star(self, at + Vector2(13, 3), 1.75, light)
 		return
 	# горящий огонь
 	for i in 4:
@@ -9299,7 +9408,9 @@ func draw_special(p: Vector2i, at: Vector2) -> void:
 
 
 func draw_node(p: Vector2i, at: Vector2) -> void:
-	var icon := item_icon(nodes[p]["id"])
+	var id: String = nodes[p]["id"]
+	var crop := painted.crop(id, 2)
+	var icon := crop if crop != null else item_icon(id)
 	var phase := t * 2.4 + p.x * 0.7 + p.y * 1.3
 	var tip := at + Vector2(8, 8 + sin(phase) * 0.85)
 	contact_shadow(at + Vector2(8, 14), Vector2(4, 1.4))

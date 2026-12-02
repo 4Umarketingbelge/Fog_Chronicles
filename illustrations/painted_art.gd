@@ -24,6 +24,9 @@ const VILLAGERS := {
 }
 const VYAZYNKA_RESIDENTS := ["beekeeper", "potter", "mage"]
 const REGIONAL_RESIDENTS := ["ferryman", "forester", "miller", "surveyor", "archivist", "lamplighter", "weaver", "stargazer"]
+const GARDEN_PROPS := {"flower0": 0, "flower1": 1, "flower2": 2, "soil": 3, "hive": 4, "coop": 5, "wbench": 6, "oven": 7}
+const GARDEN_CROPS := ["herb", "berry", "flax", "petal", "cap"]
+const GARDEN_EXTRA := ["mint", "rowan"]
 const PROPS := {"tree": 0, "pine": 1, "red_house": 2, "blue_house": 3, "green_house": 4, "tower": 5,
 	"crystal": 6, "chest": 7}
 const WEAPONS := {"stick": 0, "sword": 1, "axe": 2, "staff": 3, "dagger": 4, "spear": 5, "bow": 6}
@@ -106,6 +109,16 @@ func sprite(key: String, file: String, index: int, columns: int, rows: int, tint
 				if color.a > 0.05:
 					image.set_pixel(x, y, Color(color.lerp(tint, 0.18), color.a))
 	textures[key] = ImageTexture.create_from_image(image)
+	if dimension == SPRITE_SIZE:
+		for y in range(size.y - 1, -1, -1):
+			var on_ground := false
+			for x in size.x:
+				if source.get_pixel(x, y).a >= 0.4:
+					on_ground = true
+					break
+			if on_ground:
+				textures[key].set_meta("ground_gap", float(dimension - 1 - baseline - y) / dimension)
+				break
 	return textures[key]
 
 
@@ -169,6 +182,21 @@ func npc(id: String) -> Texture2D:
 
 func prop(name: String) -> Texture2D:
 	return sprite("prop:" + name, "props", PROPS[name], 4, 2)
+
+
+func garden_prop(name: String) -> Texture2D:
+	return sprite("garden:" + name, "garden_props", GARDEN_PROPS[name], 4, 2)
+
+
+func crop(id: String, stage: int) -> Texture2D:
+	var name := "crop:%s:%d" % [id, stage]
+	var base := GARDEN_CROPS.find(id)
+	if base >= 0:
+		return sprite(name, "garden_crops", stage * 5 + base, 5, 3)
+	var extra := GARDEN_EXTRA.find(id)
+	if extra >= 0:
+		return sprite(name, "garden_extra", stage * 2 + extra, 2, 3)
+	return null
 
 
 func ground(kind: String) -> Rect2:
