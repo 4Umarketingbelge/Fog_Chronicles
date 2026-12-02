@@ -206,7 +206,7 @@ func grass_img(base: Color, v: int) -> Image:
 	return img
 
 
-func tile(key: String) -> ImageTexture:
+func tile(key: String, decoration := false) -> ImageTexture:
 	var k := key.split(":")
 	var t := k[0]
 	var a := int(k[1]) if k.size() > 1 else 0
@@ -244,13 +244,13 @@ func tile(key: String) -> ImageTexture:
 			cliff(0)
 			cave()
 		"sign":
-			sign_tile()
+			sign_tile(decoration)
 		"rock":
-			rock()
+			rock(decoration)
 		"flower":
-			flowers(a, b)
+			flowers(a, b, decoration)
 		"fence":
-			fence()
+			fence(decoration)
 		"cfloor":
 			floor_tile(Color("#4a4a6a"), a, 0.35)
 		"cwall":
@@ -308,19 +308,19 @@ func tile(key: String) -> ImageTexture:
 			hfloor(2)
 			garden()
 		"soil":
-			soil()
+			soil(decoration)
 		"hive":
-			hive()
+			hive(decoration)
 		"coop":
-			coop()
+			coop(decoration)
 		"board":
-			board()
+			board(decoration)
 		"beacon":
-			beacon(a)
+			beacon(a, decoration)
 		"pgate":
-			pgate()
+			pgate(decoration)
 		"pgopen":
-			pgopen()
+			pgopen(decoration)
 		"hexit":
 			hfloor(0)
 			r(3, 3, 10, 11, ramp(Color("#a04848")))
@@ -495,8 +495,11 @@ func cave() -> void:
 				img.set_pixel(x, y, ramp(STONE)[0])
 
 
-func sign_tile() -> void:
-	grass_img(GRASS, 1)
+func sign_tile(decoration: bool) -> void:
+	if decoration:
+		canvas(16, 16, 1.0, true)
+	else:
+		grass_img(GRASS, 1)
 	var rp := ramp(WOOD)
 	r(7, 8, 2, 7, rp)
 	r(2, 2, 12, 7, ramp(WOOD.lightened(0.25)))
@@ -512,15 +515,21 @@ func sign_tile() -> void:
 		px(x, 6, rp[1])
 
 
-func rock() -> void:
-	grass_img(GRASS, 2)
+func rock(decoration: bool) -> void:
+	if decoration:
+		canvas(16, 16, 1.0, true)
+	else:
+		grass_img(GRASS, 2)
 	var rp := ramp(STONE)
 	e(8, 10, 7.2, 5.8, [rp[0], rp[0], rp[0], rp[0], rp[0]])
 	e(8, 9.5, 6.5, 5.2, rp)
 
 
-func flowers(f: int, v: int) -> void:
-	grass_img(GRASS, v)
+func flowers(f: int, v: int, decoration: bool) -> void:
+	if decoration:
+		canvas(16, 16, 1.0, true)
+	else:
+		grass_img(GRASS, v)
 	rng.seed = 333 + v * 11
 	var cols := [Color("#f05a5a"), Color("#f8d44a"), Color("#ffffff"), Color("#e87ad8"), Color("#6ab0ff")]
 	for i in 4:
@@ -535,8 +544,11 @@ func flowers(f: int, v: int) -> void:
 		px(x, y, Color("#f8c030"))
 
 
-func fence() -> void:
-	grass_img(GRASS, 0)
+func fence(decoration: bool) -> void:
+	if decoration:
+		canvas(16, 16, 1.0, true)
+	else:
+		grass_img(GRASS, 0)
 	var rp := ramp(WOOD.lightened(0.1))
 	r(0, 6, 16, 2, rp)
 	r(0, 10, 16, 2, rp)
@@ -1042,120 +1054,6 @@ func hero_sprite(dir: String, frame: int, look: Dictionary) -> ImageTexture:
 		ln(Vector2(11, 4), Vector2(12, 8), palette["K"])
 	if flip:
 		img.flip_x()
-	return tex()
-
-
-# ---------- герой в бою (вид со спины) 48x64 ----------
-func hero_back(look := {}) -> ImageTexture:
-	canvas(48, 64, 1.0, true)
-	var pants := ramp(look.get("pants", Color("#3a3a58")))
-	var shoe := ramp(look.get("shoe", Color("#4a3428")))
-	p([Vector2(15, 44), Vector2(24, 43), Vector2(23, 58), Vector2(14, 58)], pants)
-	p([Vector2(24, 44), Vector2(33, 43), Vector2(35, 57), Vector2(26, 58)], pants)
-	if look.get("greaves", false):
-		r(16, 47, 7, 2, ramp(Color("#d8e0ea")))
-		r(26, 47, 7, 2, ramp(Color("#d8e0ea")))
-	p([Vector2(14, 53), Vector2(23, 54), Vector2(22, 61), Vector2(12, 62), Vector2(12, 59)], shoe)
-	p([Vector2(26, 54), Vector2(34, 53), Vector2(37, 59), Vector2(36, 61), Vector2(26, 61)], shoe)
-	ln(Vector2(15, 55), Vector2(22, 56), shoe[3])
-	ln(Vector2(27, 56), Vector2(34, 55), shoe[3])
-	# оружие в правой руке
-	var blade := ramp(look.get("blade", Color("#c8d4e0")))
-	match look.get("weapon", "sword"):
-		"stick":
-			p([Vector2(39, 49), Vector2(42, 23), Vector2(40, 13), Vector2(43, 9), Vector2(46, 22), Vector2(42, 49)], ramp(WOOD))
-			ln(Vector2(44, 25), Vector2(47, 19), Color("#856047"), 2.0)
-			ln(Vector2(42, 19), Vector2(41, 12), Color("#e3b274"))
-		"axe":
-			ln(Vector2(41, 48), Vector2(43, 6), WOOD.darkened(0.2), 3)
-			p([Vector2(43, 4), Vector2(48, 2), Vector2(48, 17), Vector2(43, 14)], blade)
-		"staff":
-			ln(Vector2(41, 58), Vector2(43, 6), WOOD, 3)
-			e(43, 5, 4.5, 4.5, blade)
-			c(41.5, 3.5, 1.3, Color(1, 1, 1, 0.8))
-		"dagger":
-			p([Vector2(39, 40), Vector2(43, 40), Vector2(45, 24), Vector2(43, 22)], blade)
-			r(37, 38, 9, 3, ramp(Color("#e0b030")))
-		"spear":
-			ln(Vector2(40, 62), Vector2(44, 6), WOOD, 2)
-			p([Vector2(42, 8), Vector2(46, 8), Vector2(45, 0), Vector2(44, -1)], blade)
-			r(41, 8, 5, 2, ramp(Color("#e0b030")))
-		"bow":
-			for i in 9:
-				var a0 := -1.25 + i * 0.3125
-				var a1 := a0 + 0.3125
-				if i < 8:
-					ln(Vector2(36 + cos(a0) * 8, 30 + sin(a0) * 22), Vector2(36 + cos(a1) * 8, 30 + sin(a1) * 22), WOOD.darkened(0.1), 2)
-			ln(Vector2(38.5, 9), Vector2(38.5, 51), Color(0.92, 0.9, 0.8, 0.9), 1)
-			r(42, 26, 3, 8, ramp(WOOD))
-		_:
-			p([Vector2(39, 40), Vector2(43, 40), Vector2(46, 3), Vector2(43.5, 1)], blade)
-			r(36, 38, 11, 3, ramp(Color("#e0b030")))
-			r(40, 41, 3, 6, ramp(WOOD))
-	var shirt := ramp(look.get("shirt", Color("#d84a3a")))
-	# туловище (вид со спины)
-	p([Vector2(12, 22), Vector2(20, 17), Vector2(30, 18), Vector2(36, 23), Vector2(34, 36),
-		Vector2(36, 49), Vector2(26, 51), Vector2(24, 47), Vector2(22, 50), Vector2(13, 48), Vector2(15, 36)], shirt)
-	ln(Vector2(15, 26), Vector2(19, 40), shirt[1])
-	ln(Vector2(32, 26), Vector2(29, 39), shirt[1])
-	ln(Vector2(30, 46), Vector2(34, 46), shirt[3])
-	ln(Vector2(15, 46), Vector2(21, 47), shirt[3])
-	if look.get("mail", false):
-		var ml := ramp(Color("#b8c2d0"))
-		p([Vector2(14, 20), Vector2(34, 20), Vector2(32.5, 42), Vector2(15.5, 42)], ml)
-		for yy in range(23, 42, 3):
-			for xx in range(16 + (yy % 2), 33, 3):
-				c(xx, yy, 0.8, ml[1])
-	var belt := ramp(Color("#6a4628"))
-	r(15, 41, 18, 4, belt)
-	if look.has("cape"):
-		var cape := ramp(look["cape"])
-		p([Vector2(15, 20), Vector2(33, 20), Vector2(36, 39), Vector2(39, 57), Vector2(28, 55),
-			Vector2(22, 58), Vector2(9, 56)], cape)
-		ln(Vector2(20, 27), Vector2(16, 54), cape[3])
-		ln(Vector2(28, 25), Vector2(30, 53), cape[1])
-	else:
-		ln(Vector2(17, 23), Vector2(29, 39), belt[0], 4)
-		ln(Vector2(17, 23), Vector2(29, 39), belt[3])
-		p([Vector2(27, 34), Vector2(33, 36), Vector2(34, 44), Vector2(30, 47), Vector2(24, 44), Vector2(24, 38)], belt)
-		ln(Vector2(25, 41), Vector2(32, 42), Color("#cc9861"))
-		c(29, 42, 1, Color("#eec278"))
-	p([Vector2(14, 21), Vector2(9, 22), Vector2(6, 32), Vector2(5, 38), Vector2(10, 40), Vector2(12, 34)], shirt)
-	p([Vector2(34, 21), Vector2(39, 22), Vector2(42, 29), Vector2(44, 35), Vector2(39, 38), Vector2(36, 30)], shirt)
-	ln(Vector2(6, 37), Vector2(10, 38), HERO_LINEN, 2)
-	ln(Vector2(39, 36), Vector2(43, 34), HERO_LINEN, 2)
-	var skin: Color = look.get("skin", Color("#f4c8a0"))
-	e(8, 41, 3.1, 3.2, ramp(skin))
-	e(41, 39, 3.1, 3.2, ramp(skin))
-	if look.get("mail", false):
-		e(9, 24, 5, 4, ramp(Color("#c8d0dc")))
-		e(38, 23, 5, 4, ramp(Color("#c8d0dc")))
-	var linen := ramp(HERO_LINEN)
-	p([Vector2(12, 19), Vector2(35, 18), Vector2(34, 23), Vector2(27, 26), Vector2(20, 24), Vector2(13, 25)], linen)
-	p([Vector2(26, 22), Vector2(30, 23), Vector2(25, 32), Vector2(19, 36), Vector2(21, 30)], linen)
-	ln(Vector2(20, 34), Vector2(25, 30), HERO_STITCH)
-	c(30, 23, 1.5, Color("#ecb460"))
-	c(13.5, 15, 2.2, skin)
-	c(34.5, 15, 2.2, skin)
-	var hair := ramp(look.get("hair", Color("#4a3a8a")))
-	match look.get("head", ""):
-		"helm":
-			var hm := ramp(look.get("headc", Color("#b8c0cc")))
-			e(24, 13, 11.5, 11.5, hm)
-			r(23, 1, 2, 22, hm)
-			r(13, 18, 22, 3, hm)
-		"hood":
-			var hd := ramp(look.get("headc", Color("#5a7a3a")))
-			e(24, 14, 12.5, 13, hd)
-			p([Vector2(12, 16), Vector2(36, 16), Vector2(38, 26), Vector2(10, 26)], hd)
-		_:
-			p([Vector2(11, 15), Vector2(14, 7), Vector2(20, 3), Vector2(27, 1), Vector2(27, 4),
-				Vector2(33, 4), Vector2(37, 11), Vector2(35, 20), Vector2(29, 24), Vector2(28, 21),
-				Vector2(22, 24), Vector2(18, 21), Vector2(15, 21)], hair)
-			ln(Vector2(16, 11), Vector2(25, 5), hair[4])
-			ln(Vector2(22, 12), Vector2(28, 7), hair[3])
-			ln(Vector2(28, 16), Vector2(31, 9), hair[1])
-	outline()
 	return tex()
 
 
@@ -2406,8 +2304,11 @@ func garden() -> void:
 
 
 # ---------- участок мастера ----------
-func soil() -> void:
-	grass_img(GRASS, 0)
+func soil(decoration: bool) -> void:
+	if decoration:
+		canvas(16, 16, 1.0, true)
+	else:
+		grass_img(GRASS, 0)
 	var rp := ramp(Color("#7a5030"))
 	r(1, 2, 14, 13, ramp(Color("#5a3a20")))
 	for y in range(3, 14):
@@ -2416,8 +2317,11 @@ func soil() -> void:
 			img.set_pixel(x, y, rp[1] if furrow else shade(rp, 0.55 + hash01(x, y, 5) * 0.2, x, y))
 
 
-func hive() -> void:
-	grass_img(GRASS, 2)
+func hive(decoration: bool) -> void:
+	if decoration:
+		canvas(16, 16, 1.0, true)
+	else:
+		grass_img(GRASS, 2)
 	e(8, 14, 6, 1.6, ramp(Color("#000000").lightened(0.15)))
 	r(5, 11, 6, 4, ramp(Color("#8a5a30")))
 	var hv := ramp(Color("#e8b040"))
@@ -2431,8 +2335,11 @@ func hive() -> void:
 	px(2, 5, Color("#ffe060"))
 
 
-func coop() -> void:
-	grass_img(GRASS, 1)
+func coop(decoration: bool) -> void:
+	if decoration:
+		canvas(16, 16, 1.0, true)
+	else:
+		grass_img(GRASS, 1)
 	var wd := ramp(Color("#a06a3a"))
 	r(2, 6, 12, 9, wd)
 	for x in range(2, 14, 3):
@@ -2444,8 +2351,11 @@ func coop() -> void:
 	c(8, 12, 1.0, Color("#f8f0e0"))
 
 
-func board() -> void:
-	grass_img(GRASS, 3)
+func board(decoration: bool) -> void:
+	if decoration:
+		canvas(16, 16, 1.0, true)
+	else:
+		grass_img(GRASS, 3)
 	var wd := ramp(Color("#8a5a30"))
 	r(2, 10, 2, 6, wd)
 	r(12, 10, 2, 6, wd)
@@ -2457,8 +2367,11 @@ func board() -> void:
 		px(px0 + 1, 4 + (i % 2), Color("#c03030"))
 
 
-func beacon(lit: int) -> void:
-	grass_img(GRASS, 0)
+func beacon(lit: int, decoration: bool) -> void:
+	if decoration:
+		canvas(16, 16, 1.0, true)
+	else:
+		grass_img(GRASS, 0)
 	e(8, 14, 6, 1.8, ramp(Color("#000000").lightened(0.15)))
 	var st := ramp(Color("#8a8278"))
 	r(3, 9, 10, 6, st)
@@ -2473,8 +2386,11 @@ func beacon(lit: int) -> void:
 		ln(Vector2(5, 5), Vector2(12, 7), Color("#6a4a28"), 2)
 
 
-func pgate() -> void:
-	grass_img(GRASS, 0)
+func pgate(decoration: bool) -> void:
+	if decoration:
+		canvas(16, 16, 1.0, true)
+	else:
+		grass_img(GRASS, 0)
 	var rp := ramp(WOOD.lightened(0.1))
 	r(1, 3, 2, 12, rp)
 	r(13, 3, 2, 12, rp)
@@ -2484,8 +2400,11 @@ func pgate() -> void:
 	c(8, 2, 1.4, Color("#e8c040"))
 
 
-func pgopen() -> void:
-	grass_img(GRASS, 0)
+func pgopen(decoration: bool) -> void:
+	if decoration:
+		canvas(16, 16, 1.0, true)
+	else:
+		grass_img(GRASS, 0)
 	var rp := ramp(WOOD.lightened(0.1))
 	r(1, 3, 2, 12, rp)
 	r(13, 3, 2, 12, rp)

@@ -73,13 +73,17 @@ func shadow(n: Node2D, c: Vector2, rx: float, ry: float, al := 0.3) -> void:
 
 
 func hero(n: Node2D, pos: Vector2, sc := 2.0, dir := "down", fr := 0, mod := Color.WHITE) -> void:
-	var tx: Texture2D = m.person_tex("hero", m.HERO_COL, dir, fr)
-	shadow(n, pos + Vector2(8, 19) * sc, 6 * sc, 2 * sc, 0.25 * mod.a)
-	n.draw_texture_rect(tx, Rect2(pos, Vector2(16, 20) * sc), false, mod)
+	var tx: Texture2D = m.painted.hero(dir)
+	var feet := pos + Vector2(8, 19) * sc
+	shadow(n, feet, 6 * sc, 2 * sc, 0.25 * mod.a)
+	var lift := 0.8 * sc if fr > 0 else 0.0
+	var left := feet.x - 11.0 * sc if dir != "left" else feet.x + 11.0 * sc
+	var width := 22.0 * sc if dir != "left" else -22.0 * sc
+	n.draw_texture_rect(tx, Rect2(left, feet.y - 22.0 * sc - lift, width, 22.0 * sc), false, mod)
 
 
 func mon(n: Node2D, e: Dictionary, ctr: Vector2, size: float, mod := Color.WHITE, flip := false) -> void:
-	var tx: Texture2D = m.mon_tex(e, 96 if e.get("boss", false) else (80 if e.get("mini", false) else 64))
+	var tx: Texture2D = m.mon_tex(e)
 	var sz := Vector2(size, size)
 	var r := Rect2(ctr - sz / 2.0, sz)
 	if flip:
@@ -92,7 +96,7 @@ func icon(n: Node2D, id: String, ctr: Vector2, sc := 1.0, mod := Color.WHITE) ->
 	var tx: Texture2D = m.item_icon(id) if m.D.ITEMS.has(id) else m.icon_tex(id, Color("#e8c040") if id == "gem" else Color("#c8d4e0"))
 	if tx == null:
 		return
-	var s := Vector2(tx.get_width(), tx.get_height()) * sc
+	var s := Vector2(14, 14) * sc
 	n.draw_texture_rect(tx, Rect2(ctr - s / 2.0, s), false, mod)
 
 
@@ -576,7 +580,7 @@ func s_a_faint(n: Node2D, c: Dictionary, a: float, p: float, W: float, H: float)
 	var dark := seg(a, 0.0, 1.0)
 	var hc := Vector2(W / 2.0, H * 0.62)
 	xf(n, hc, PI / 2.0 * ez(seg(a, 0.2, 0.9)), Vector2(2, 2))
-	n.draw_texture(m.person_tex("hero", m.HERO_COL, "down", 0), Vector2(-8, -18))
+	n.draw_texture_rect(m.painted.hero("down"), Rect2(-11, -20, 22, 22), false)
 	xr(n)
 	for i in 4:
 		var ang := a * 3.0 + i * TAU / 4.0
@@ -921,8 +925,11 @@ func b_intro_boss(n: Node2D, c: Dictionary, e: Dictionary, a: float, p: float, W
 		mon(n, e, Vector2(W / 2.0, H * 0.5), 140, Color.BLACK)
 		return
 	var o := shake(a, 1.7, 1.0, 3.0)
-	sky(n, W, H, Color(pal[0]), Color(pal[1]))
-	halftone(n, Rect2(0, H * 0.55, W, H * 0.45), Color(col, 0.18), 6.0, a)
+	var zone: String = {"boss": "lair", "ashlord": "ruins", "cgolem": "cave", "sguard": "tower"}.get(e["sp"], "forest")
+	var drift := Vector2(sin(a * 0.8) * 2.0, cos(a * 0.45))
+	n.draw_texture_rect(m.painted.arena(zone), Rect2(Vector2(-4, -3) + drift, Vector2(W + 8, H + 6)), false)
+	n.draw_rect(Rect2(0, 0, W, H), Color(Color(pal[0]), 0.34))
+	halftone(n, Rect2(0, H * 0.55, W, H * 0.45), Color(col, 0.12), 6.0, a)
 	boss_fx(n, String(pal[3]), col, a, W, H)
 	var reveal := a > 1.7
 	if reveal:
@@ -1147,20 +1154,22 @@ func cutin(n: Node2D, W: float, H: float, ctr: Vector2, h: float, rot: float, bg
 func cut_port(n: Node2D, expr: String, pos: Vector2, h: float, sc: float) -> void:
 	var tx: Texture2D = m.portrait_tex(expr)
 	var src_h := minf(96.0, h / sc)
-	var sy := clampf(52.0 - src_h / 2.0, 0.0, 96.0 - src_h)
-	n.draw_texture_rect_region(tx, Rect2(pos.x - 48.0 * sc, -h / 2.0, 96.0 * sc, src_h * sc), Rect2(0, sy, 96, src_h))
+	var sy := clampf(43.0 - src_h / 2.0, 0.0, 96.0 - src_h)
+	var density := tx.get_width() / 96.0
+	var source := Rect2(0, sy * density, tx.get_width(), src_h * density)
+	n.draw_texture_rect_region(tx, Rect2(pos.x - 48.0 * sc, -h / 2.0, 96.0 * sc, src_h * sc), source)
 
 
 # крупный план врага (верхняя часть спрайта, глаза)
 func cut_mon(n: Node2D, e: Dictionary, pos: Vector2, h: float, sc: float) -> void:
 	var size := 96 if e.get("boss", false) else (80 if e.get("mini", false) else 64)
-	var tx: Texture2D = m.mon_tex(e, size)
-	var tw := float(tx.get_width())
-	var th := float(tx.get_height())
-	var dw := tw * sc
-	var src_h := minf(th, h / sc)
-	var sy := clampf(th * 0.42 - src_h / 2.0, 0.0, th - src_h)
-	n.draw_texture_rect_region(tx, Rect2(pos.x - dw / 2.0, -h / 2.0, dw, src_h * sc), Rect2(0, sy, tw, src_h))
+	var tx: Texture2D = m.mon_tex(e)
+	var density := float(tx.get_width()) / size
+	var dw := size * sc
+	var src_h := minf(float(size), h / sc)
+	var sy := clampf(size * 0.42 - src_h / 2.0, 0.0, size - src_h)
+	var source := Rect2(0, sy * density, tx.get_width(), src_h * density)
+	n.draw_texture_rect_region(tx, Rect2(pos.x - dw / 2.0, -h / 2.0, dw, src_h * sc), source)
 
 
 func onoma(n: Node2D, pos: Vector2, s: String, size: int, col: Color, sc := 1.0, rot := -0.15, o := Vector2.ZERO) -> void:
@@ -1230,7 +1239,7 @@ func ach_anime(n: Node2D, c: Dictionary, a: float, W: float, H: float) -> void:
 		focus_lines(n, Vector2(w / 2.0, h * 0.45), w, h, a, Color(0.1, 0.08, 0.15, 0.35), 40, 34.0, 3)
 		var tx: Texture2D = m.portrait_tex(String(cfg[0]))
 		var bob := sin(a * 3.0) * 1.5
-		n.draw_texture_rect_region(tx, Rect2(w / 2.0 - 60, h * 0.1 + bob, 120, 120), Rect2(0, 0, 96, 96))
+		n.draw_texture_rect(tx, Rect2(w / 2.0 - 60, h * 0.1 + bob, 120, 120), false)
 		onoma(n, Vector2(w * 0.5, h * 0.1 + 6), String(cfg[1]), 13, Color("#e04030"), pop(seg(a, 0.35, 0.6)), -0.15, shake(a, 0.35, 0.3, 1.0)))
 	# панель 2: сама сценка
 	var k2 := ez(seg(a, 0.25, 0.6))

@@ -2,6 +2,8 @@ extends Node2D
 # «Хроники Тумана» — JRPG в духе эпохи Game Boy Color, с современной отрисовкой.
 
 const ArtScript = preload("res://art.gd")
+const PaintedArt = preload("res://illustrations/painted_art.gd")
+const MagicAnimation = preload("res://illustrations/magic_animation.gd")
 const MusicScript = preload("res://music.gd")
 const CineScript = preload("res://cine.gd")
 const D = preload("res://data.gd")
@@ -38,7 +40,7 @@ const HOME_UPS := {
 	"land2": {"name": "Ещё земли", "price": 600, "desc": "Участок: +3 грядки (15).", "master": true, "rank": 2},
 }
 const TRAVEL := {"brod": ["Вязынка", Vector2i(14, 13)], "kamenka": ["Гольшаны", Vector2i(70, 13)], "ugol": ["Лынтупы", Vector2i(120, 5)], "zastava": ["Дудутки", Vector2i(148, 5)]}
-const START_RECIPES := ["branch+plume", "herb+herb", "gel+herb", "potion+potion", "g:branch>crude_spear"]
+const START_RECIPES := ["branch+plume", "herb+herb", "gel+herb", "herb+rowan", "herb+mint", "potion+potion", "g:branch>crude_spear"]
 const TOWER_DOOR := Vector2i(87, 13)
 # двор мастера над домом в Вязынке: x1..10 y1..3 + полоса x8..10 y4..5 справа от дома, калитка к дороге
 const PLOT := Rect2i(1, 1, 10, 5)
@@ -130,6 +132,9 @@ var VFX_META := {}
 var vfx_tex := {}
 var fxlight: Node2D
 var post_mat: ShaderMaterial
+var painted := PaintedArt.new()
+var magic_animation := MagicAnimation.new()
+var title_font: SystemFont
 var dissolver: Sprite2D
 var dis_t := -10.0
 var sw := {}
@@ -249,7 +254,7 @@ const PEDDLERS := {
 		"col": {"hair": Color("#2a1a2a"), "shirt": Color("#9a3a8a"), "pants": Color("#3a2a5a"), "style": "long"}},
 }
 const PED_POOL := ["megapotion", "hiether", "silkbag", "rscroll", "repairkit", "firearrow", "crystal", "goldfish", "core_stone", "core_fire", "core_water", "core_storm", "core_nature", "core_dark", "heart", "dawn", "homestone", "hipotion", "treat"]
-const TAB_ICONS := [["helm", "#c8a060"], ["bag", "#a07040"], ["orb", "#7a60e0"], ["treat", "#e07050"], ["scroll", "#d8c088"], ["feather", "#60a0d0"], ["gem", "#e0b030"], ["lantern", "#e09040"], ["kit", "#80a060"]]
+const TAB_ICONS := ["helm", "satchel", "core", "treat", "rscroll", "feather", "starshard", "lantern", "repairkit"]
 var intro_t := 0.0
 var trans_t := 0.0
 var round_n := 0
@@ -267,11 +272,14 @@ func _ready() -> void:
 	font = SystemFont.new()
 	font.font_names = PackedStringArray(["Segoe UI", "Arial"])
 	font.font_weight = 600
+	title_font = SystemFont.new()
+	title_font.font_names = PackedStringArray(["Noto Serif", "Georgia", "DejaVu Serif"])
+	title_font.font_weight = 700
 	panel = StyleBoxFlat.new()
-	panel.bg_color = PAPER
-	panel.border_color = INK
+	panel.bg_color = Color("#f4e7ce")
+	panel.border_color = Color("#473840")
 	panel.set_border_width_all(1)
-	panel.set_corner_radius_all(4)
+	panel.set_corner_radius_all(5)
 	panel.shadow_color = Color(0, 0, 0, 0.3)
 	panel.shadow_size = 2
 	panel.shadow_offset = Vector2(1, 2)
@@ -287,10 +295,12 @@ func _ready() -> void:
 	fxlight.material = lm
 	fxlight.draw.connect(func():
 		draw_world_glow(fxlight)
-		draw_vfx(fxlight, true))
+		draw_vfx(fxlight, true)
+		magic_animation.draw(fxlight, t, true))
 	add_child(fxlight)
 	dissolver = Sprite2D.new()
 	dissolver.centered = false
+	dissolver.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	dissolver.visible = false
 	var dm := ShaderMaterial.new()
 	dm.shader = load("res://fx/dissolve.gdshader")
@@ -361,6 +371,7 @@ func _ready() -> void:
 		var i := 0
 		for ex in ["det", "joy", "shock", "tired"]:
 			var im: Image = portrait_tex(ex).get_image()
+			im.resize(96, 96, Image.INTERPOLATE_LANCZOS)
 			out.blend_rect(im, Rect2i(0, 0, 96, 96), Vector2i(i * 96, 0))
 			i += 1
 		out.resize(96 * 4 * 3, 96 * 3, Image.INTERPOLATE_NEAREST)
@@ -408,7 +419,7 @@ func line_path(a: Vector2i, b: Vector2i, rnd: RandomNumberGenerator) -> void:
 
 func add_house(x: int, y: int, roof: String, kind: String) -> void:
 	rect(x, y, x + 4, y + 2, "h")
-	houses.append({"x": x, "y": y, "w": 5, "h": 3, "kind": kind, "tex": art.house(Color(roof), kind)})
+	houses.append({"x": x, "y": y, "w": 5, "h": 3, "kind": kind, "roof": Color(roof)})
 
 
 const CAVE_MAP := [
@@ -631,7 +642,7 @@ func build_map() -> void:
 	add_house(60, 10, "#4a9a3a", "shop")
 	add_house(68, 10, "#8a4ab0", "healer")
 	rect(86, 12, 88, 13, "h")
-	houses.append({"x": 86, "y": 12, "w": 3, "h": 2, "kind": "tower", "tex": art.tower()})
+	houses.append({"x": 86, "y": 12, "w": 3, "h": 2, "kind": "tower"})
 	add_house(110, 2, "#7a5a8a", "shop")
 	add_house(118, 2, "#8a4ab0", "healer")
 	add_house(110, 9, "#6a4a3a", "elder")
@@ -962,26 +973,9 @@ func update_npcs(delta: float) -> void:
 			n["moving"] = true
 
 
+
 func portrait_tex(expr: String) -> Texture2D:
-	var lk := hero_look()
-	var key := "portrait:%s:%d" % [expr, lk.hash()]
-	if not cache.has(key):
-		cache[key] = art.portrait(expr, lk)
-	return cache[key]
-
-
-func person_tex(id: String, col: Dictionary, dir: String, fr: int) -> Texture2D:
-	var key := "p:%s:%s:%d" % [id, dir, fr]
-	if id == "hero":
-		var look := hero_look()
-		key = "p:hero:%d:%s:%d" % [look.hash(), dir, fr]
-		if not cache.has(key):
-			cache[key] = art.hero_sprite(dir, fr, look)
-		return cache[key]
-	if not cache.has(key):
-		cache[key] = art.person(dir, fr, col)
-	return cache[key]
-
+	return painted.portrait(expr)
 
 func stat(k: String) -> int:
 	return int(st[k]) + gsum(k)
@@ -1301,7 +1295,7 @@ func speaker_head(nm: String) -> Variant:
 			best = n
 	if best == null:
 		return null
-	return person_tex(best["id"], best["col"], "down", 0)
+	return painted.npc(best["id"])
 
 
 func name_plate(x: float, y: float, nm: String, head: Variant) -> void:
@@ -1313,7 +1307,7 @@ func name_plate(x: float, y: float, nm: String, head: Variant) -> void:
 	var tx0 := x + 6
 	if head != null:
 		draw_rect(Rect2(x + 2, y + 1, 12, 12), Color("#e8dcc4"))
-		draw_texture_rect_region(head, Rect2(x + 2, y + 1, 12, 12), Rect2(2, 0, 12, 12))
+		draw_texture_rect_region(head, Rect2(x + 2, y + 1, 12, 12), Rect2(60, 5, 136, 136))
 		tx0 += 14
 	txt(Vector2(tx0, y + 10), nm, 8, Color("#ffe8a0"))
 
@@ -1408,6 +1402,7 @@ func _process(delta: float) -> void:
 				if enemy["shiny"] and not enemy_gone and randf() < delta * 6.0:
 					spawn(Vector2(232 + randf_range(-26, 26), 70 + randf_range(-26, 26)), 1, Color("#fff6a0"), 10.0, 0.6, -10.0, 1.0, false)
 	queue_redraw()
+	magic_animation.update(t, state == BATTLE)
 	vfxs = vfxs.filter(func(v): return t - float(v["t"]) < float(v["d"]))
 	if state != BATTLE and not vfxs.is_empty():
 		vfxs.clear()
@@ -2493,10 +2488,11 @@ func craft(rc: Dictionary) -> bool:
 		return false
 	gold -= rc["gold"]
 	take_items(rc["mats"])
-	add_item(rc["out"])
+	var count: int = rc.get("n", 1)
+	add_item(rc["out"], count)
 	stats["crafted"] = stats.get("crafted", 0) + 1
 	music.play_sfx("levelup")
-	show_toast("Создано: " + D.ITEMS[rc["out"]]["name"])
+	show_toast("Создано: %s ×%d" % [D.ITEMS[rc["out"]]["name"], count])
 	return true
 
 
@@ -2732,8 +2728,20 @@ func use_item_field(id: String) -> void:
 			music.play_sfx("levelup")
 			show_toast("Новый рецепт: " + rcp_label(rk))
 			return
-		"key", "mat":
-			show_toast("Это нельзя использовать")
+		"mat":
+			show_toast("Материал для крафта или продажи")
+			return
+		"goods":
+			show_toast("Товар для заказа или продажи")
+			return
+		"ammo":
+			show_toast("Стрелы расходуются при стрельбе из лука")
+			return
+		"repair":
+			show_toast("Выбери ремнабор и вещь на вкладке «Крафт»")
+			return
+		"key":
+			show_toast("Важная вещь: " + D.item_desc(id))
 			return
 		_:
 			show_toast("Можно использовать только в бою")
@@ -2874,20 +2882,14 @@ func start_battle(sp_id: String, lv: int, boss: bool) -> void:
 	enter_battle(sp_id, lv, boss)
 
 
-func mon_tex(e: Dictionary, size := 64) -> Texture2D:
-	var key := "mon:%s:%s:%s:%d" % [e["sp"], e["el"], e["shiny"], size]
-	if not cache.has(key):
-		var s: Dictionary = D.SPECIES[e["sp"]]
-		var col := Color(D.ELEM[e["el"]][2])
-		if e["el"] == "stone":
-			col = Color("#9a8a72")
-		if s.has("color"):
-			col = Color(s["color"])
-		if e["shiny"]:
-			col = Color.from_hsv(wrapf(col.h + 0.45, 0, 1), minf(1, col.s + 0.1), minf(1, col.v + 0.15))
-		cache[key] = art.monster(s.get("art", e["sp"]), col, size, hash(e["sp"] + e["el"]))
-	return cache[key]
 
+func mon_tex(e: Dictionary) -> Texture2D:
+	var species: Dictionary = D.SPECIES[e["sp"]]
+	var element: String = e.get("el", species["elems"][0])
+	var tint := Color.WHITE
+	if element != species["elems"][0] and not species.has("color"):
+		tint = Color(D.ELEM[element][2]).lightened(0.25)
+	return painted.monster(e["sp"], e.get("shiny", false), tint)
 
 func make_enemy(sp_id: String, lv: int, boss: bool) -> Dictionary:
 	var s: Dictionary = D.SPECIES[sp_id]
@@ -2916,7 +2918,7 @@ func enter_battle(sp_id: String, lv: int, boss: bool) -> void:
 	enemy = pre_enemy if (not pre_enemy.is_empty() and pre_enemy["sp"] == sp_id) else make_enemy(sp_id, lv, boss)
 	pre_enemy = {}
 	b_out = ""
-	mon_tex(enemy, esize())
+	mon_tex(enemy)
 	last_act = ""
 	state = BATTLE
 	intro_t = 0.0
@@ -3134,12 +3136,12 @@ func pet_on_hit(dmg: int) -> Array:
 	return out
 
 
-func try_tame() -> Array:
+func try_tame(bonus := 0.0) -> Array:
 	if enemy["boss"] or enemy["mini"]:
 		return ["%s не поддаётся приручению!" % enemy["name"]]
 	if pets.size() >= 8:
 		return ["У тебя уже 8 питомцев — больше не поместится."]
-	var chance := clampf((1.0 - float(enemy["hp"]) / enemy["mhp"]) * 0.75 + (0.3 if enemy["broken"] > 0 else 0.0), 0.05, 0.95)
+	var chance := clampf((1.0 - float(enemy["hp"]) / enemy["mhp"]) * 0.75 + (0.3 if enemy["broken"] > 0 else 0.0) + bonus, 0.05, 0.95)
 	if randf() > chance:
 		return ["%s нюхает лакомство… и отворачивается!" % enemy["name"]]
 	pets.append({"sp": enemy["sp"], "el": enemy["el"], "name": enemy["name"], "xp": 0})
@@ -3324,9 +3326,8 @@ func set_might(pw: int, turns: int, sh: bool) -> float:
 
 
 func spell_fx_small(el: String) -> float:
-	var ids := {"fire": "fire-burst", "water": "water-bubble-pop", "nature": "grass-petal-burst", "storm": "electric-thunderbolt",
-		"stone": "rock-smash", "dark": "ghost-hex-burst", "light": "fairy-sparkle-burst"}
-	vfx(ids.get(el, "hit-spark"), ENEMY_C + Vector2(randf_range(-14, 14), randf_range(-10, 10)), {"sc": 0.8})
+	var point := ENEMY_C + Vector2(10.0 * sin(t * 11.0), -6.0)
+	magic_animation.play(el, point, point, t, 0.37, 0.55)
 	music.play_sfx("magic")
 	return 0.25
 
@@ -3350,12 +3351,13 @@ func act_item(id: String) -> Array:
 			out.append(func(): return cure_poison())
 			out.append("Яд выведен.")
 		"bomb":
-			var dmg := int(it["pow"] * D.mult("fire", enemy["el"]))
-			out.append(func(): return spell_fx("fire", true))
-			out += hit_steps(dmg, false, "fire", false)
+			var element: String = it.get("el", "fire")
+			var dmg := int(it["pow"] * D.mult(element, enemy["el"]))
+			out.append(func(): return spell_fx(element, true))
+			out += hit_steps(dmg, false, element, false)
 			out.append(check_enemy)
 		"tame":
-			out.append(func(): return try_tame())
+			out.append(func(): return try_tame(float(it.get("bonus", 0.0))))
 		"escape":
 			if enemy["boss"]:
 				out.append("Перо не помогает против босса!")
@@ -3661,7 +3663,7 @@ func draw_victory() -> void:
 		var ic: Array = win_icons[i]
 		var pos := Vector2(x0 + 3 + i * 18, 77 - (1.0 - pop) * 6)
 		draw_rect(Rect2(pos, Vector2(16, 16)), Color(BORDER[clampi(int(ic[1]), 0, BORDER.size() - 1)], fade), false, 1.0)
-		draw_texture(ic[0], (pos + Vector2(1, 1)).round(), Color(1, 1, 1, fade))
+		draw_texture_rect(ic[0], Rect2(pos + Vector2.ONE, Vector2(14, 14)), false, Color(1, 1, 1, fade))
 
 
 func play_music(n: String) -> float:
@@ -3867,62 +3869,28 @@ func heal_fx(h: int, m: int) -> float:
 	for i in 16:
 		particles.append({"p": Vector2(60 + randf_range(0, 50), 140), "v": Vector2(0, -randf_range(25, 50)),
 			"life": 0.9, "max": 0.9, "c": col, "g": 0.0, "s": 1.5, "w": false})
-	vfx("heal" if h > 0 else "stat-up", Vector2(90, 138), {"d": 1.0, "sc": 1.3})
+	var center := Vector2(88, 119)
+	magic_animation.play("heal" if h > 0 else "ward", center, center, t, 0.9, 0.9)
 	popup("+%d" % (h if h > 0 else m), Vector2(150, 92), col)
 	music.play_sfx("heal")
 	return 0.5
 
 
 func spell_fx(el: String, at_enemy: bool) -> float:
-	var col := Color(D.ELEM[el][2])
-	music.play_sfx("magic")
-	var src := HERO_CAST if at_enemy else ENEMY_C
-	var dst := ENEMY_C if at_enemy else HERO_HIT
-	var gnd := Vector2(232, 104) if at_enemy else Vector2(92, 140)
+	var source := HERO_CAST if at_enemy else ENEMY_C
+	var target := ENEMY_C if at_enemy else HERO_HIT
+	var length: float = {"fire": 0.62, "water": 0.70, "nature": 0.62, "storm": 0.60, "stone": 0.66, "dark": 0.64}.get(el, 0.60)
 	if at_enemy:
 		cast_t = t
-		vfx("charge-up", HERO_CAST, {"d": 0.3, "sc": 0.8})
-	match el:
-		"fire":
-			vfx("fire-fireball", src, {"to": dst, "d": 0.34})
-			vfx("fire-burst", dst, {"delay": 0.32})
-			if at_enemy:
-				vfx("fire-pillar", gnd, {"delay": 0.42, "d": 0.5})
-			return 0.62
-		"water":
-			vfx("water-hydro-cannon", src, {"to": dst})
-			vfx("water-splash", dst, {"delay": 0.38})
-			return 0.7
-		"nature":
-			vfx("grass-leaf-volley", src, {"to": dst, "d": 0.36})
-			vfx("grass-petal-burst", dst, {"delay": 0.33})
-			if at_enemy:
-				vfx("grass-leaf-spiral", gnd, {"delay": 0.2, "d": 0.7})
-			return 0.62
-		"storm":
-			vfx("electric-spark-ball", src, {"to": dst, "d": 0.22})
-			vfx("electric-thunder-strike", gnd, {"delay": 0.18})
-			vfx("electric-thunderbolt", dst, {"delay": 0.3})
-			bolt_t = t + 0.2
-			return 0.6
-		"stone":
-			vfx("rock-boulder", src, {"to": dst, "d": 0.36})
-			vfx("rock-smash", dst, {"delay": 0.34})
-			if at_enemy:
-				vfx("rock-stone-spikes", gnd + Vector2(0, 4), {"delay": 0.3, "sc": 0.75})
-			return 0.66
-		"dark":
-			vfx("ghost-shadow-orb", src, {"to": dst, "d": 0.38})
-			vfx("ghost-hex-burst", dst, {"delay": 0.36})
-			return 0.64
-	vfx("fairy-moon-orb", src, {"to": dst, "d": 0.34})
-	vfx("fairy-sparkle-burst", dst, {"delay": 0.32})
-	return 0.6
+	magic_animation.play(el, source, target, t, length)
+	music.play_sfx("magic")
+	return length
 
 
 func buff_fx(id: String, on_enemy: bool, d := 0.9) -> float:
 	var c0 := Vector2(232, 104) if on_enemy else Vector2(90, 138)
-	vfx(id, c0, {"d": d})
+	var style: String = {"stat-down": "dark", "status-sleep": "dark", "fighting-power-aura": "light", "shield": "ward"}.get(id, "ward")
+	magic_animation.play(style, c0 - Vector2(0, 15), c0 - Vector2(0, 15), t, d)
 	music.play_sfx("magic")
 	return 0.5
 
@@ -4177,7 +4145,7 @@ func draw_world() -> void:
 				k = keys[p.y][p.x]
 			if k.begins_with("chest"):
 				k = k.replace("@", "1" if flags.has("chest_%d_%d" % [p.x, p.y]) else "0")
-			draw_texture(tx(k.replace("*", wf).replace("#", gf)), Vector2(p * 16) - c0)
+			draw_world_tile(k.replace("*", wf).replace("#", gf), p, Vector2(p * 16) - c0)
 			if k.begins_with("water") and posmod(p.x * 13 + p.y * 7 + int(t * 1.5) * 5, 11) == 0:
 				var sp0 := Vector2(p * 16) - c0 + Vector2(posmod(p.x * 5 + int(t * 1.5), 12) + 2, posmod(p.y * 3 + int(t * 1.5) * 2, 10) + 3)
 				draw_rect(Rect2(sp0, Vector2(2, 1)), Color(1, 1, 1, 0.75))
@@ -4198,17 +4166,16 @@ func draw_world() -> void:
 	for o in objs:
 		match o[1]:
 			0:
-				var ht: Texture2D = o[2]["tex"]
-				draw_texture(ht, Vector2(o[2]["x"] * 16, (o[2]["y"] + o[2]["h"]) * 16 - ht.get_height()) - c0)
+				draw_painted_house(o[2], c0)
 			1:
 				draw_npc(o[2], c0)
 			2:
 				draw_player(c0)
 			3:
-				var ptx := small_mon({"mon": pet()["sp"], "color": D.ELEM[pet()["el"]][2], "size": 16})
+				var ptx := painted.monster(pet()["sp"])
 				var behind := player_px() - Vector2(VEC[face]) * 13.0 + Vector2(4 if face == "up" or face == "down" else 0, 2)
 				ell(behind - c0 + Vector2(8, 15), Vector2(5, 1.8), Color(0, 0, 0, 0.22))
-				draw_texture(ptx, (behind - c0 + Vector2(0, -abs(sin(t * 6.0)) * 2.0)).round())
+				draw_texture_rect(ptx, Rect2(behind - c0 + Vector2(-1, -3 - abs(sin(t * 6.0)) * 1.5), Vector2(18, 19)), false)
 	for pp in particles:
 		if pp["w"]:
 			var a: float = clampf(pp["life"] / pp["max"], 0, 1)
@@ -4238,6 +4205,9 @@ func draw_world() -> void:
 				draw_rect(Rect2(wp, Vector2(15, 12)), Color(1, 0.85, 0.45, 0.55))
 	var z := zone_of(ptile)
 	draw_fog(z, c0, indoor)
+	if not indoor:
+		draw_rect(Rect2(0, 0, VW, VH), Color("#284559", 0.10))
+		draw_air(Rect2(1, 2, VW - 2, VH - 4), Color("#ffe2a4"), 16, 5.2)
 	if z == "Беловежская пуща":
 		for i in 10:
 			var lx := fposmod(i * 71.0 + t * (9 + i % 3 * 4) + sin(t * 1.3 + i) * 14, VW + 20) - 10
@@ -4280,47 +4250,118 @@ func draw_world() -> void:
 		draw_craft()
 
 
-func draw_chr(tex2: Texture2D, pos: Vector2, hop := 0.0, in_grass := "") -> void:
-	ell(pos + Vector2(8, 15), Vector2(6, 2.2), Color(0, 0, 0, 0.22))
-	draw_texture(tex2, (pos + Vector2(0, -5 + hop)).round())
-	if in_grass != "" and hop == 0.0:
-		var gt := tx(in_grass.replace("#", str(int(t * 2) % 2)))
-		draw_texture_rect_region(gt, Rect2(pos.round() + Vector2(0, 9), Vector2(16, 7)), Rect2(0, 9, 16, 7))
+func draw_air(rect: Rect2, tone: Color, count: int, speed: float) -> void:
+	for i in count:
+		var x := fposmod(i * rect.size.x * 0.618 + t * (speed + i % 4) + sin(t * 0.92 + i) * 7.0, rect.size.x)
+		var y := fposmod(i * rect.size.y * 0.381 - t * (1.4 + (i % 3) * 0.65), rect.size.y)
+		var point := rect.position + Vector2(x, y)
+		var alpha := 0.12 + 0.34 * (0.5 + 0.5 * sin(i * 3.4 + t * 1.6))
+		var radius := 0.45 + (i % 4) * 0.16
+		draw_circle(point, radius * 2.7, Color(tone, alpha * 0.13), true, -1.0, true)
+		draw_circle(point, radius, Color(tone, alpha), true, -1.0, true)
+
+
+func contact_shadow(center: Vector2, radius: Vector2) -> void:
+	ell(center, radius, Color("#191629", 0.13))
+	ell(center, radius * 0.72, Color("#151321", 0.19))
+	ell(center, radius * 0.46, Color("#100e19", 0.18))
+
+
+func draw_ground(kind: String, tile: Vector2i, area: Rect2, alpha := 1.0) -> void:
+	var source := painted.ground(kind)
+	var unit := source.size / 4.0
+	var offset := Vector2(posmod(tile.x, 4), posmod(tile.y, 4)) * unit
+	draw_texture_rect_region(painted.sheet("ground"), area, Rect2(source.position + offset, unit), Color(1, 1, 1, alpha))
+
+
+func draw_world_tile(key: String, tile: Vector2i, pos: Vector2) -> void:
+	var kind := key.get_slice(":", 0)
+	var area := Rect2(pos, Vector2(16, 16))
+	if kind in ["sign", "rock", "flower", "fence", "soil", "hive", "coop", "board", "beacon", "pgate", "pgopen"]:
+		draw_ground("grass", tile, area)
+		var scenery_key := "decor:" + key
+		if not cache.has(scenery_key):
+			cache[scenery_key] = art.tile(key, true)
+		draw_texture(cache[scenery_key], pos, Color("#e5d4b8"))
+	elif kind in ["tree", "pine", "crystal"] or (kind == "chest" and key.get_slice(":", 1) == "0"):
+		var cover_kind := "fgrass" if kind == "pine" else ("cfloor" if kind in ["crystal", "chest"] else "grass")
+		draw_ground(cover_kind, tile, area)
+		if kind in ["tree", "pine"]:
+			# Anchor the trunk while allowing adjacent canopies to overlap.
+			var size := 18.0 + posmod(tile.x * 17 + tile.y * 11, 5)
+			var tree := Rect2(pos + Vector2(8.0 - size / 2.0, 16.0 - size), Vector2.ONE * size)
+			var drift := 0.3 * sin(t * 0.7 + tile.x * 0.38 + tile.y)
+			draw_texture_rect(painted.prop(kind), Rect2(tree.position + Vector2(drift, 0), tree.size), false)
+		else:
+			draw_texture_rect(painted.prop(kind), area, false)
+	else:
+		draw_texture(tx(key), pos)
+		if PaintedArt.GROUNDS.has(kind):
+			var alpha := 0.48 if kind in ["tall", "ftall", "ashtall", "snowtall", "path"] else 0.83
+			draw_ground(kind, tile, area, alpha)
+
+
+func draw_painted_house(house: Dictionary, camera: Vector2) -> void:
+	var width := float(house["w"]) * 16.0
+	var height := float(house["h"]) * 16.0
+	var bottom := Vector2(house["x"] * 16, house["y"] * 16 + height) - camera
+	var prop := "tower"
+	if house["kind"] != "tower":
+		var roof: Color = house["roof"]
+		prop = "red_house" if roof.r >= maxf(roof.g, roof.b) else ("blue_house" if roof.b > roof.g else "green_house")
+	var sprite := painted.prop(prop)
+	contact_shadow(bottom + Vector2(width * 0.48, -1), Vector2(width * 0.48, 4.2))
+	draw_texture_rect(sprite, Rect2(bottom - Vector2(0, width + 5), Vector2(width, width + 5)), false)
+
+
+func draw_walking(sprite: Texture2D, feet: Vector2, flip: bool, step: float, hop: float, tint: Color, animate_boots := false) -> void:
+	contact_shadow(feet, Vector2(5.5, 2.2))
+	var lean := step * 0.10
+	var stretch := 1.0 + absf(step) * 0.04
+	var position := feet + Vector2(0, hop - absf(step) * 1.3 + sin(t * 2.6) * 0.23)
+	draw_set_transform(position, lean, Vector2(-1.0 if flip else 1.0, stretch))
+	if not animate_boots or is_zero_approx(step):
+		draw_texture_rect(sprite, Rect2(-11, -22, 22, 22), false, tint)
+	else:
+		var texture_width := sprite.get_width()
+		var seam := texture_width * 0.77
+		var upper := Rect2(0, 0, texture_width, seam)
+		draw_texture_rect_region(sprite, Rect2(-11, -22, 22, 16.94), upper, tint)
+		for foot in 2:
+			var lift := 1.2 * maxf(0.0, step * (-1.0 if foot == 0 else 1.0))
+			var leg := Rect2(foot * texture_width / 2.0, seam, texture_width / 2.0, texture_width - seam)
+			draw_texture_rect_region(sprite, Rect2(-11 + foot * 11, -5.06, 11, 5.06 - lift), leg, tint)
+	draw_set_transform(Vector2.ZERO)
 
 
 func draw_player(c0: Vector2) -> void:
-	var fr := 0
-	var pl := 32.0 if jumping else 16.0
-	if moving and prog >= pl * 0.2 and prog < pl * 0.8:
-		fr = 1 if stepflip else 2
+	var feet := player_px() - c0 + Vector2(8, 15)
+	var step := sin(prog / (32.0 if jumping else 16.0) * TAU)
 	var hop := -sin(prog / 32.0 * PI) * 8.0 if jumping else 0.0
 	var ch := tile_at(ptile) if not moving else ""
-	draw_chr(person_tex("hero", HERO_COL, face, fr), player_px() - c0, hop, {",": "tall:#", ";": "ftall:#", "q": "ashtall:#", "v": "snowtall:#"}.get(ch, ""))
-
+	var look := hero_look()
+	draw_walking(painted.hero(face), feet, face == "left", step if moving else 0.0, hop,
+		Color(look["shirt"]).lerp(Color.WHITE, 0.8), face in ["down", "up"])
+	var grass: String = {",": "tall:#", ";": "ftall:#", "q": "ashtall:#", "v": "snowtall:#"}.get(ch, "")
+	if grass != "" and hop == 0.0:
+		var gt := tx(grass.replace("#", str(int(t * 2) % 2)))
+		draw_texture_rect_region(gt, Rect2(feet.round() - Vector2(8, 6), Vector2(16, 7)), Rect2(0, 9, 16, 7))
 
 func draw_npc(n: Dictionary, c0: Vector2) -> void:
 	var pos := npc_px(n) - c0
 	if n["col"].has("mon"):
-		var bt := small_mon(n["col"])
-		var sz: float = bt.get_width()
-		ell(pos + Vector2(8, 15), Vector2(sz * 0.38, 3), Color(0, 0, 0, 0.3))
-		draw_texture(bt, (pos + Vector2(8 - sz / 2, 16 - sz + sin(t * 2.5) * 1.0)).round())
+		var art_data: Dictionary = n["col"]
+		var sz: float = art_data["size"]
+		var bt: Texture2D = small_mon(art_data) if art_data.has("art") else painted.monster(art_data["mon"])
+		contact_shadow(pos + Vector2(8, 15), Vector2(sz * 0.38, 3))
+		draw_texture_rect(bt, Rect2(pos + Vector2(8 - sz / 2, 16 - sz + sin(t * 2.5)), Vector2(sz, sz)), false)
 		return
-	var fr := 0
-	if n["moving"] and n["prog"] > 3 and n["prog"] < 13:
-		fr = 1 + int(n["pos"].x + n["pos"].y) % 2
-	if n.has("route") and n["dir"] != "down":
-		var bx := 9.0 if n["dir"] == "left" else (1.0 if n["dir"] == "right" else 3.0)
-		draw_rect(Rect2(pos + Vector2(bx, -1), Vector2(7 if n["dir"] != "up" else 10, 9)), Color("#7a5030"))
-		draw_rect(Rect2(pos + Vector2(bx, -1), Vector2(7 if n["dir"] != "up" else 10, 2)), Color("#a07040"))
-	draw_chr(person_tex(n["id"], n["col"], n["dir"], fr), pos)
+	var step := sin(float(n["prog"]) / 16.0 * TAU) if n["moving"] else 0.0
+	var palette := Color(n["col"].get("shirt", Color.WHITE)).lerp(Color.WHITE, 0.68)
+	draw_walking(painted.npc(n["id"]), pos + Vector2(8, 15), n["dir"] == "left", step, 0.0, palette)
 	if n.has("route"):
-		if n["dir"] == "down":
-			draw_rect(Rect2(pos + Vector2(2, 0), Vector2(12, 2)), Color("#7a5030"))
-		if ped_has_set(n):
-			otxt(pos + Vector2(4, -9 + sin(t * 4) * 1.5), "◆", 10, Color("#40e070"))
-		else:
-			otxt(pos + Vector2(5, -9 + sin(t * 3) * 1.0), "$", 9, Color("#ffd040"))
+		var rare := ped_has_set(n)
+		otxt(pos + Vector2(4, -10 + sin(t * 4) * 1.2), "◆" if rare else "$", 9, Color("#e8f4ad") if rare else Color("#ffd040"))
 	var mk := sq_mark(n["id"])
 	if mk != "":
 		otxt(pos + Vector2(5, -9 + sin(t * 4) * 1.5), mk, 12, Color("#ffe040") if mk == "!" else Color("#80f070"))
@@ -4344,9 +4385,8 @@ func draw_menu() -> void:
 		var act := i == menu_tab
 		chip.bg_color = Color("#2a2438") if act else Color("#ece2cc")
 		chip.draw(get_canvas_item(), r)
-		var ic: Array = TAB_ICONS[i]
 		var lift := -1.0 if act else 0.0
-		draw_texture(icon_tex(ic[0], Color(ic[1])), (r.position + Vector2(2, 0.5 + lift)).round())
+		draw_texture_rect(painted.item(TAB_ICONS[i]), Rect2(r.position + Vector2(2, 1 + lift), Vector2(14, 14)), false)
 		if act:
 			txt(Vector2(r.position.x + 17, 21), TABS[i], tl[0], PAPER)
 			draw_rect(Rect2(r.position.x + 2, r.end.y - 2, r.size.x - 4, 1), Color("#ffb040"))
@@ -4377,7 +4417,7 @@ func draw_menu() -> void:
 				draw_list(lst, X, func(i): return "%s  ур.%d" % [pets[i]["name"], pet_lv(pets[i])],
 					func(i): return "★ активен" if i == pet_i else "", 28, 210)
 				var pp: Dictionary = pets[lst[mini(menu_sel, lst.size() - 1)]]
-				draw_texture(small_mon({"mon": pp["sp"], "color": D.ELEM[pp["el"]][2], "size": 24}), Vector2(260, 60))
+				draw_texture_rect(mon_tex(pp), Rect2(249, 52, 48, 48), false)
 				draw_desc(D.PETS[pp["sp"]]["desc"] + " Резонанс: %s ×1.25. [Z — сделать активным]" % D.ELEM[pp["el"]][0])
 		4:
 			draw_list(lst, X, func(id): return D.QUESTS[id]["name"] if D.QUESTS.has(id) else (("◇ " + D.SIDEQ[id]["name"]) if D.SIDEQ.has(id) else ("Книга связок" if id == "combos" else "Репутация деревень")),
@@ -4585,7 +4625,10 @@ func draw_craft() -> void:
 			chip.bg_color = Color("#ece2cc")
 			chip.draw(get_canvas_item(), Rect2(20, y, 280, 12))
 		var ok := can_craft(rc)
-		txt(Vector2(26, y + 10), ("✓ " if ok else "   ") + D.ITEMS[rc["out"]]["name"], 9, INK if ok else Color("#8a80a0"))
+		var result: String = D.ITEMS[rc["out"]]["name"]
+		if rc.has("n"):
+			result += " ×%d" % rc["n"]
+		txt(Vector2(26, y + 10), ("✓ " if ok else "   ") + result, 9, INK if ok else Color("#8a80a0"))
 		txt(Vector2(26, y + 10), ("%d мон." % rc["gold"]) if rc["gold"] > 0 else "", 8, Color("#6a6078"), HORIZONTAL_ALIGNMENT_RIGHT, 270)
 	draw_line(Vector2(20, 137), Vector2(300, 137), Color("#d8cfbf"), 1.0)
 	var sel: Dictionary = lst[craft_sel]
@@ -4597,176 +4640,14 @@ func draw_craft() -> void:
 		txt(Vector2(24, 149 + i * 10), lines[i], 8, Color("#4a4058"))
 
 # ---------- бой ----------
-func draw_battle_bg() -> void:
-	var sc := battle_scene()
-	var P: Array = BSCENE.get(sc, BSCENE["route"])
-	var C := []
-	for h in P:
-		C.append(Color(h))
-	# небо: 3 цвета, ступенчатые полосы с дизерингом на стыках
-	var bands := 24
-	for i in bands:
-		var k := i / float(bands - 1)
-		var col: Color = C[0].lerp(C[1], k * 2.0) if k < 0.5 else C[1].lerp(C[2], (k - 0.5) * 2.0)
-		draw_rect(Rect2(0, i * 4, VW, 4), col)
-		if i > 0:
-			var prev: Color = C[0].lerp(C[1], (k - 1.0 / bands) * 2.0) if k - 1.0 / bands < 0.5 else C[1].lerp(C[2], (k - 1.0 / bands - 0.5) * 2.0)
-			for x in range(int(i * 2) % 4, VW, 4):
-				draw_rect(Rect2(x, i * 4, 1, 1), prev)
-	var acc: Color = C[8]
-	# светила и небесные детали
-	match sc:
-		"route", "snow":
-			glow_at(Vector2(262, 26), 11, Color("#fff8d8"))
-			for i in 5:
-				var cx := fposmod(i * 83.0 + t * (3.0 + i % 2), VW + 80) - 40
-				var cy := 16.0 + (i * 13) % 26
-				ell(Vector2(cx, cy + 2), Vector2(22, 5), Color(C[1].darkened(0.08), 0.6))
-				ell(Vector2(cx, cy), Vector2(20, 6), Color(1, 1, 1, 0.85))
-				ell(Vector2(cx - 9, cy - 3), Vector2(10, 5), Color(1, 1, 1, 0.9))
-				ell(Vector2(cx + 7, cy - 2), Vector2(9, 4), Color(1, 1, 1, 0.9))
-		"forest":
-			for i in 5:
-				var bx := 40.0 + i * 64
-				draw_colored_polygon(PackedVector2Array([Vector2(bx, 0), Vector2(bx + 14, 0), Vector2(bx + 44, 96), Vector2(bx + 22, 96)]),
-					Color(acc, 0.05 + 0.03 * sin(t * 0.8 + i)))
-		"lair", "ruins", "tower":
-			for i in 40:
-				var sx := float((i * 71 + 13) % VW)
-				var sy := float((i * 37) % 70)
-				var tw := 0.5 + 0.5 * sin(t * 2.0 + i * 1.7)
-				draw_rect(Rect2(sx, sy, 1, 1), Color(1, 1, 1, 0.25 + 0.6 * tw))
-			glow_at(Vector2(58, 24), 9, Color("#f0ecff") if sc != "lair" else Color("#e0a0ff"))
-			draw_circle(Vector2(62, 21), 8, C[0].lerp(C[1], 0.2))
-			if sc == "ruins":
-				var ft := fposmod(t * 0.35, 3.0)
-				if ft < 0.6:
-					var a0 := Vector2(300 - ft * 260, 6 + ft * 70)
-					draw_line(a0, a0 + Vector2(18, -6), Color(acc, 0.9 - ft), 1.0)
-		"ash":
-			glow_at(Vector2(240, 70), 20, Color("#ffb070"), 5)
-			for i in 4:
-				var cx2 := fposmod(i * 97.0 + t * 5.0, VW + 100) - 50
-				ell(Vector2(cx2, 20 + i * 9), Vector2(40, 5), Color(C[0], 0.55))
-		"cave":
-			for i in 12:
-				var x2 := i * 28.0 + 4
-				var h2 := 10.0 + (i * 17) % 26
-				draw_colored_polygon(PackedVector2Array([Vector2(x2, 0), Vector2(x2 + 7, h2), Vector2(x2 + 14, 0)]), C[5])
-	# дальний, средний, ближний планы
-	match sc:
-		"route":
-			ridge(78, 30, 0.018, 1.0, C[3], 0.4)
-			ridge(90, 18, 0.03, 4.0, C[4], 1.0)
-			for i in 9:
-				var tx := fposmod(i * 41.0 + t * 1.0, VW + 40) - 20
-				ell(Vector2(tx, 86 - (i % 3) * 3), Vector2(7, 8), C[5])
-				draw_rect(Rect2(tx - 1, 90 - (i % 3) * 3, 2, 6), Color("#5a4030"))
-		"forest":
-			ridge(70, 20, 0.04, 2.0, C[3], 0.3)
-			for layer in 2:
-				var colf: Color = C[4] if layer == 0 else C[5]
-				for i in 12:
-					var x3 := fposmod(i * 30.0 + layer * 15 + t * (0.6 + layer), VW + 40) - 20
-					var h3 := 44.0 + ((i * 37 + layer * 11) % 24) + layer * 10
-					for tier in 3:
-						var w3 := 14.0 - tier * 3
-						var y3 := 97.0 - tier * h3 * 0.28
-						draw_colored_polygon(PackedVector2Array([Vector2(x3 - w3, y3), Vector2(x3, y3 - h3 * 0.45), Vector2(x3 + w3, y3)]), colf)
-		"lair":
-			ridge(76, 24, 0.035, 3.0, C[3], 0.3, 6)
-			for i in 9:
-				var x4 := i * 38.0 + 8
-				var y4 := 97.0
-				draw_line(Vector2(x4, y4), Vector2(x4 + 4, y4 - 36 - (i * 7) % 16), C[5], 3.0)
-				draw_line(Vector2(x4 + 3, y4 - 24), Vector2(x4 + 12, y4 - 34), C[5], 2.0)
-				draw_line(Vector2(x4 + 2, y4 - 18), Vector2(x4 - 7, y4 - 26), C[5], 2.0)
-		"cave":
-			ridge(80, 26, 0.05, 1.0, C[3], 0.0, 8)
-			for i in 9:
-				var x5 := i * 38.0 + 6
-				var h5 := 18.0 + (i * 17) % 30
-				var cc: Color = Color("#6ac8f0") if i % 2 == 0 else Color("#a07af0")
-				draw_colored_polygon(PackedVector2Array([Vector2(x5, 97), Vector2(x5 + 8, 97 - h5), Vector2(x5 + 16, 97)]), cc.darkened(0.35))
-				draw_colored_polygon(PackedVector2Array([Vector2(x5 + 4, 97), Vector2(x5 + 8, 97 - h5), Vector2(x5 + 9, 97)]), cc)
-				draw_circle(Vector2(x5 + 8, 97 - h5 * 0.6), 9, Color(cc, 0.08 + 0.05 * sin(t * 2 + i)))
-		"tower":
-			ridge(84, 14, 0.03, 2.0, C[3], 0.2)
-			for i in 5:
-				var x6 := i * 70.0 + 6
-				draw_rect(Rect2(x6, 18, 24, 79), C[4])
-				draw_rect(Rect2(x6 + 18, 18, 6, 79), C[5])
-				draw_rect(Rect2(x6 - 3, 14, 30, 6), C[4].lightened(0.1))
-				for b in 4:
-					draw_rect(Rect2(x6 - 3 + b * 8, 10, 5, 4), C[4].lightened(0.1))
-			for i in 4:
-				var wx := i * 70.0 + 46
-				var fl := 0.45 + 0.15 * sin(t * 6 + i * 2)
-				draw_rect(Rect2(wx, 34, 12, 20), C[5])
-				draw_rect(Rect2(wx + 2, 36, 8, 16), Color(acc, fl))
-				draw_circle(Vector2(wx + 6, 44), 12, Color(acc, 0.06))
-		"ash":
-			ridge(72, 26, 0.022, 0.5, C[3], 0.3, 4)
-			ridge(88, 16, 0.04, 2.5, C[4], 0.8)
-			for i in 4:
-				var vx := 30.0 + i * 88
-				draw_line(Vector2(vx, 97), Vector2(vx + 2, 60), C[5], 3.0)
-				draw_line(Vector2(vx + 1, 70), Vector2(vx + 10, 62), C[5], 2.0)
-			for i in 3:
-				var lx := 60.0 + i * 100
-				draw_rect(Rect2(lx, 94, 26, 2), Color(acc, 0.5 + 0.3 * sin(t * 3 + i)))
-		"snow":
-			ridge(70, 40, 0.02, 1.4, C[3], 0.2, 10)
-			for i in 7:
-				var px := i * 52.0 + 10
-				var ph := 26.0 + (i * 13) % 14
-				draw_colored_polygon(PackedVector2Array([Vector2(px - 12, 66), Vector2(px, 66 - ph), Vector2(px + 12, 66)]), C[4])
-				draw_colored_polygon(PackedVector2Array([Vector2(px - 4, 66 - ph * 0.66), Vector2(px, 66 - ph), Vector2(px + 4, 66 - ph * 0.66)]), Color.WHITE)
-			ridge(92, 14, 0.035, 3.0, C[4], 0.6)
-			for i in 10:
-				var sx2 := fposmod(i * 37.0 + t * 1.2, VW + 30) - 15
-				var sh := 16.0 + (i * 7) % 10
-				draw_colored_polygon(PackedVector2Array([Vector2(sx2 - 6, 96), Vector2(sx2, 96 - sh), Vector2(sx2 + 6, 96)]), C[5])
-				draw_colored_polygon(PackedVector2Array([Vector2(sx2 - 3, 96 - sh * 0.5), Vector2(sx2, 96 - sh), Vector2(sx2 + 3, 96 - sh * 0.5)]), Color(1, 1, 1, 0.9))
-		"ruins":
-			ridge(82, 16, 0.03, 0.7, C[3], 0.2)
-			for i in 6:
-				var cx3 := i * 58.0 + 12
-				var ch3 := 30.0 + (i * 19) % 34
-				draw_rect(Rect2(cx3, 97 - ch3, 14, ch3), C[4])
-				draw_rect(Rect2(cx3 + 10, 97 - ch3, 4, ch3), C[5])
-				draw_rect(Rect2(cx3 - 2, 97 - ch3 - 4, 18, 4), C[4].lightened(0.12))
-				if i % 2 == 0:
-					draw_colored_polygon(PackedVector2Array([Vector2(cx3 + 14, 97 - ch3 + 6), Vector2(cx3 + 30, 97 - ch3 + 14), Vector2(cx3 + 14, 97 - ch3 + 12)]), C[4])
-				draw_circle(Vector2(cx3 + 7, 97 - ch3 - 8 + sin(t * 1.5 + i) * 2), 2, Color(acc, 0.7))
-				draw_circle(Vector2(cx3 + 7, 97 - ch3 - 8 + sin(t * 1.5 + i) * 2), 6, Color(acc, 0.1))
-	# дымка у горизонта
-	for i in 4:
-		draw_rect(Rect2(0, 84 + i * 3, VW, 3), Color(C[2], 0.08 + i * 0.05))
-	# земля: полосы в перспективе
-	var g0: Color = C[6]
-	var g1: Color = C[7]
-	for i in 21:
-		var k2 := i / 20.0
-		var y7 := 96.0 + pow(k2, 1.6) * 84.0
-		var y8 := 96.0 + pow((i + 1) / 20.0, 1.6) * 84.0
-		draw_rect(Rect2(0, y7, VW, y8 - y7 + 1), g0.lerp(g1, k2) if i % 2 == 0 else g0.lerp(g1, k2).darkened(0.05))
-	draw_line(Vector2(0, 96), Vector2(VW, 96), Color(C[2], 0.5), 1.0)
-	for i in 9:
-		var fx := 160.0 + (i - 4) * 26.0
-		draw_line(Vector2(fx, 97), Vector2(160 + (i - 4) * 120.0, 180), Color(g1.darkened(0.12), 0.35), 1.0)
-	for i in 40:
-		var gx := float((i * 53) % VW)
-		var gy := 100.0 + (i * 29) % 76
-		var gk := (gy - 96.0) / 84.0
-		var tuft: Color = g1.darkened(0.2) if sc not in ["snow"] else Color("#a8bccc")
-		draw_rect(Rect2(gx, gy, 1 + int(gk * 2), 1), tuft)
-		if sc in ["route", "forest"] and i % 3 == 0:
-			draw_rect(Rect2(gx + 1, gy - 1 - int(gk * 2), 1, 1 + int(gk * 2)), tuft)
-	# подиумы под бойцами
-	battle_pad(Vector2(232, 104), Vector2(64, 12), g0, acc)
-	battle_pad(Vector2(86, 142), Vector2(64, 13), g1, acc)
 
+func draw_battle_bg() -> void:
+	var scene := battle_scene()
+	var drift := Vector2(sin(t * 0.31) * 2.8, cos(t * 0.22) * 1.4)
+	draw_texture_rect(painted.arena(scene), Rect2(Vector2(-5, -4) + drift, Vector2(VW + 10, VH + 8)), false)
+	draw_rect(Rect2(0, 0, VW, VH), Color("#1b192a", 0.10))
+	var accent := Color(BSCENE.get(scene, BSCENE["route"]))
+	draw_air(Rect2(0, 6, VW, 132), accent, 18, 7.0)
 
 func draw_battle() -> void:
 	var bk := clampf(1.0 - (t - bshake_t) / 0.35, 0.0, 1.0)
@@ -4778,29 +4659,36 @@ func draw_battle() -> void:
 	var ex := lerpf(160, 0, ez)
 	var hx := lerpf(-150, 0, ez)
 	var big: bool = enemy["boss"]
-	ell(Vector2(232 + ex, 104), Vector2(60, 11), Color(0, 0, 0, 0.18))
-	ell(Vector2(86 + hx, 140), Vector2(58, 10), Color(0, 0, 0, 0.18))
-	var et := mon_tex(enemy, esize())
-	var bob := sin(t * 2.2) * 1.5
+	contact_shadow(Vector2(232 + ex, 101), Vector2(33, 6))
+	contact_shadow(Vector2(86 + hx, 137), Vector2(23, 5))
+	var et := mon_tex(enemy)
+	var es := Vector2.ONE * (esize() + 10)
+	var floating: bool = enemy["sp"] in ["wisp", "wraith", "voidwisp", "frostowl"]
+	var bob := sin(t * 2.2) * (3.0 if floating else 0.9)
 	if not enemy_gone:
-		var es := et.get_size()
-		var feet := (Vector2(232 + ex, 108 + bob * 0.4) + enemy_off() + bsh).round()
+		var feet := Vector2(232 + ex, 102 + bob) + enemy_off() + bsh
 		var hk := clampf(1.0 - (t - blink_t) / 0.2, 0.0, 1.0)
 		var breathe := sin(t * 2.4) * 0.025
 		var scl := Vector2(1.0 + hk * 0.14 - breathe * 0.5, 1.0 - hk * 0.12 + breathe)
-		draw_set_transform(feet, 0.0, scl)
-		draw_texture(et, Vector2(-es.x / 2, -es.y).round())
+		draw_set_transform(feet, sin(t * 1.7) * (0.028 if floating else 0.013), scl)
+		var frame := Rect2(-es.x / 2, -es.y, es.x, es.y)
+		draw_texture_rect(et, frame, false)
 		if t - blink_t < 0.1:
-			draw_texture(et, Vector2(-es.x / 2, -es.y).round(), Color(8, 8, 8, 0.9))
+			draw_texture_rect(et, frame, false, Color(2.2, 1.9, 1.7, 0.42))
 		draw_set_transform(bsh.round())
 		if enemy["charging"] and enemy["hp"] > 0:
 			draw_intent(Vector2(feet.x, maxf(30.0, feet.y - es.y - 6)))
 	var sh := Vector2(randf_range(-2, 2), 0) if t - shake_t < 0.3 else Vector2.ZERO
 	if not pet().is_empty():
-		var bp := small_mon({"mon": pet()["sp"], "color": D.ELEM[pet()["el"]][2], "size": 28})
-		ell(Vector2(36 + hx, 136), Vector2(14, 3), Color(0, 0, 0, 0.2))
-		draw_texture(bp, Vector2(22 + hx, 108 + sin(t * 3.0) * 1.5).round())
-	draw_texture(tx_hero_back(), (Vector2(62 + hx, 82) + sh + hero_off()).round())
+		var bp := painted.monster(pet()["sp"])
+		contact_shadow(Vector2(36 + hx, 136), Vector2(12, 3))
+		draw_texture_rect(bp, Rect2(21 + hx, 108 + sin(t * 3.0) * 1.5, 30, 30), false)
+	var hero_feet := Vector2(86 + hx, 139) + sh + hero_off() + bsh
+	draw_set_transform(hero_feet, sin(t * 2.2) * 0.018, Vector2(1.0, 1.0 + sin(t * 2.8) * 0.016))
+	draw_held_weapon()
+	var tunic := Color(hero_look()["shirt"]).lerp(Color.WHITE, 0.90)
+	draw_texture_rect(painted.fighter(), Rect2(-43, -86, 86, 86), false, tunic)
+	draw_set_transform(bsh.round())
 	if t - flash_t < 0.25:
 		draw_rect(Rect2(0, 0, VW, VH), Color(1, 1, 1, 0.5 * (1.0 - (t - flash_t) / 0.25)))
 	if t - bolt_t < 0.25:
@@ -4812,6 +4700,7 @@ func draw_battle() -> void:
 		draw_rect(Rect2(0, 0, VW, VH), Color(1, 1, 0.8, 0.15))
 	draw_battle_fx_front()
 	draw_vfx(self, false)
+	magic_animation.draw(self, t, false)
 	draw_set_transform(Vector2.ZERO)
 	draw_victory()
 	draw_bark()
@@ -4853,10 +4742,10 @@ func draw_battle() -> void:
 	gbar(Vector2(14 - ex, 47), 140, ehp_shown / enemy["mhp"], ehp_ghost / enemy["mhp"])
 	# панель героя
 	box(Rect2(166 - hx * -0.0 + (-hx if hx < 0 else 0.0) * -1, 96, 146, 40))
-	txt(Vector2(174, 109), hero_name, 9)
+	txt(Vector2(174, 109), hero_name, 9, INK, HORIZONTAL_ALIGNMENT_LEFT, 60)
 	txt(Vector2(174, 109), "ур.%d" % lvl, 8, Color("#6a6078"), HORIZONTAL_ALIGNMENT_RIGHT, 132)
-	txt(Vector2(208, 108), "ЯР", 6, Color("#a06030"))
-	bar(Vector2(220, 103), 52, rage / 100.0, Color("#f0a030") if rage < 100.0 or int(t * 6) % 2 == 0 else Color("#fff060"))
+	txt(Vector2(238, 108), "ЯР", 6, Color("#a06030"))
+	bar(Vector2(248, 103), 30, rage / 100.0, Color("#f0a030") if rage < 100.0 or int(t * 6) % 2 == 0 else Color("#fff060"))
 	txt(Vector2(174, 120), "HP", 7)
 	gbar(Vector2(188, 114), 72, hp_shown / max_hp(), hp_ghost / max_hp())
 	txt(Vector2(264, 120), "%d/%d" % [int(round(hp_shown)), max_hp()], 8)
@@ -4938,41 +4827,33 @@ func draw_battle() -> void:
 				txt(Vector2(12, 172), "Z — выбрать   X — назад", 7, Color("#7a7088"))
 
 
-func tx_hero_back() -> Texture2D:
-	var lk := hero_look()
-	var back := {"skin": lk["skin"], "hair": lk["hair"], "shirt": lk["shirt"], "pants": lk["pants"],
-		"weapon": lk.get("weapon", "sword"), "blade": lk.get("blade", Color("#c8d4e0"))}
-	for k in ["shoe", "cape", "mail", "greaves"]:
-		if lk.has(k):
-			back[k] = lk[k]
-	if lk.get("style", "") in ["helm", "hood"]:
-		back["head"] = lk["style"]
-		back["headc"] = lk["cap"]
-	var key := "hero_back:%d" % back.hash()
-	if not cache.has(key):
-		cache[key] = art.hero_back(back)
-	return cache[key]
+
+func draw_held_weapon() -> void:
+	var look := hero_look()
+	var kind: String = look.get("weapon", "sword")
+	var frame: Vector2 = {
+		"stick": Vector2(47, 0.79), "sword": Vector2(53, 0.81), "axe": Vector2(43, 0.78),
+		"staff": Vector2(55, 0.66), "dagger": Vector2(30, 0.81), "spear": Vector2(60, 0.64),
+		"bow": Vector2(47, 0.50),
+	}.get(kind, Vector2(53, 0.81))
+	var color := Color(look.get("blade", Color("#c8d4e0")))
+	var tint := Color.WHITE if color == Color("#c8d4e0") or kind == "stick" else color
+	var weapon := painted.weapon(kind, tint)
+	draw_texture_rect(weapon, Rect2(Vector2(22, -36) - Vector2(frame.x * 0.5, frame.x * frame.y), Vector2.ONE * frame.x), false)
 
 
-# ---------- комплекты ----------
-
+# ---------- титульный экран ----------
 
 func draw_title() -> void:
-	for i in 12:
-		draw_rect(Rect2(0, i * 10, VW, 10), Color("#5aa0e8").lerp(Color("#f8e0c0"), i / 11.0))
-	draw_circle(Vector2(250, 40), 18, Color("#fff4c0"))
-	for i in 5:
-		ell(Vector2(fposmod(i * 80 + t * 6, VW + 80) - 40, 20 + (i % 3) * 12), Vector2(26, 7), Color(1, 1, 1, 0.75))
-	ell(Vector2(70, 150), Vector2(150, 50), Color("#7ac85a"))
-	ell(Vector2(270, 156), Vector2(140, 46), Color("#5aa848"))
-	draw_rect(Rect2(0, 140, VW, 40), Color("#4a9a48"))
-	otxt(Vector2(0, 52), "ХРОНИКИ ТУМАНА", 26, Color("#fff4d0"), HORIZONTAL_ALIGNMENT_CENTER, VW)
-	txt(Vector2(0, 66), "маленькая JRPG", 9, Color("#3a3050"), HORIZONTAL_ALIGNMENT_CENTER, VW)
-	var demo := [["slime", "water"], ["owl", "storm"], ["fox", "fire"]]
-	for i in demo.size():
-		var e := {"sp": demo[i][0], "el": demo[i][1], "shiny": false}
-		draw_texture(mon_tex(e), Vector2(30 + i * 34, 76 + sin(t * 2 + i) * 2).round())
-	draw_texture(mon_tex({"sp": "boss", "el": "dark", "shiny": false}, 96), Vector2(206, 56 + sin(t * 1.5) * 2).round())
+	var drift := Vector2(sin(t * 0.19) * 2.5, cos(t * 0.21))
+	draw_texture_rect(painted.sheet("title"), Rect2(Vector2(-5, -4) + drift, Vector2(VW + 10, VH + 8)), false)
+	draw_rect(Rect2(0, 0, VW, VH), Color("#19182b", 0.27))
+	draw_air(Rect2(0, 35, VW, 123), Color("#f8dea0"), 22, 6.0)
+	draw_line(Vector2(90, 60), Vector2(230, 60), Color("#ffdfa6", 0.65))
+	draw_colored_polygon(PackedVector2Array([Vector2(160, 57), Vector2(164, 60), Vector2(160, 63), Vector2(156, 60)]), Color("#ffe4ab"))
+	var heading := "ХРОНИКИ ТУМАНА"
+	draw_string_outline(title_font, Vector2(0, 48), heading, HORIZONTAL_ALIGNMENT_CENTER, VW, 24, 2, INK)
+	draw_string(title_font, Vector2(0, 48), heading, HORIZONTAL_ALIGNMENT_CENTER, VW, 24, Color("#fff1cc"))
 	var opts := ["Новая игра"]
 	if has_save:
 		opts.append("Продолжить")
@@ -5817,7 +5698,7 @@ func used_slots() -> int:
 	var n := gear.size()
 	for id in inv:
 		if D.ITEMS[id].get("kind", "") != "key":
-			n += ceili(float(inv[id]) / 20.0)
+			n += ceili(float(inv[id]) / D.stack_limit(id))
 	return n
 
 
@@ -5890,9 +5771,10 @@ func bag_cells() -> Array:
 		if D.ITEMS[id].get("kind", "") == "key":
 			out.append({"id": id, "n": n})
 			continue
+		var limit := D.stack_limit(id)
 		while n > 0:
-			out.append({"id": id, "n": mini(20, n)})
-			n -= 20
+			out.append({"id": id, "n": mini(limit, n)})
+			n -= limit
 	return out
 
 
@@ -5949,13 +5831,28 @@ func icon_tex(kind: String, col: Color) -> Texture2D:
 
 
 func gear_icon(g: Dictionary) -> Texture2D:
-	var col := Color(D.ELEM[g["el"]][2]) if g.has("el") else Color(["#8a8070", "#a08868", "#58b060", "#5a88e0", "#a868e0", "#f09838"][int(g["r"])])
-	return icon_tex(g["base"], col)
+	var tint := Color.WHITE
+	if g.has("el"):
+		tint = Color(D.ELEM[g["el"]][2])
+	elif g.has("set"):
+		tint = Color(D.SETS[g["set"]]["col"])
+	elif int(g["r"]) >= 2:
+		tint = rar_col(int(g["r"])).lightened(0.18)
+	var id: String = g.get("src", "")
+	var kind: String = g["base"]
+	if g["slot"] == "weapon":
+		return painted.weapon("stick" if id == "stick" else kind, tint)
+	var texture := painted.item(id, tint)
+	return texture if texture != null else painted.item(kind, tint)
 
 
 func item_icon(id: String) -> Texture2D:
-	var ic: Array = D.icon_of(id)
-	return icon_tex(ic[0], ic[1])
+	var item: Dictionary = D.ITEMS[id]
+	if item.has("slot"):
+		return gear_icon(gear_from_id(id))
+	if id.begins_with("core_"):
+		return painted.item("core", Color(D.ELEM[id.substr(5)][2]))
+	return painted.item(id)
 
 
 func rar_col(r: int) -> Color:
@@ -5966,7 +5863,8 @@ func slot_box(pos: Vector2, tex2: Texture2D, r: int, sel: bool, sz := 16.0) -> v
 	draw_rect(Rect2(pos, Vector2(sz, sz)), Color("#2e2838"))
 	if tex2:
 		draw_rect(Rect2(pos + Vector2(1, 1), Vector2(sz - 2, sz - 2)), Color("#433a52"))
-		draw_texture(tex2, (pos + Vector2((sz - 14) / 2, (sz - 14) / 2)).round())
+		var inset := maxf(1.0, (sz - 14.0) / 2.0)
+		draw_texture_rect(tex2, Rect2(pos + Vector2.ONE * inset, Vector2.ONE * (sz - inset * 2.0)), false)
 		draw_rect(Rect2(pos, Vector2(sz, sz)), Color(BORDER[r]), false, 1.0)
 	if sel:
 		draw_rect(Rect2(pos - Vector2(1, 1), Vector2(sz + 2, sz + 2)), Color("#ffe040"), false, 1.0)
@@ -6027,8 +5925,10 @@ func tip_lines(c: Dictionary) -> Array:
 				out.append_array(cl.map(func(x): return [x[0], x[1], 8]))
 	else:
 		var id: String = c["id"]
-		out.append([D.ITEMS[id]["name"] + ("  ×%d" % c["n"] if int(c["n"]) > 1 else ""), INK, 9])
-		out.append([{"mat": "Материал", "key": "Важная вещь", "bag": "Сумка"}.get(D.ITEMS[id].get("kind", ""), "Расходуемое"), gray, 7])
+		out.append([D.ITEMS[id]["name"], INK, 9])
+		var quantity: int = inv.get(id, c.get("n", 1))
+		out.append(["В сумке: %d" % quantity, gray, 7])
+		out.append([{"mat": "Материал", "key": "Важная вещь", "bag": "Сумка", "goods": "Товар", "ammo": "Боеприпасы"}.get(D.ITEMS[id].get("kind", ""), "Расходуемое"), gray, 7])
 		out.append([D.item_desc(id), Color("#4a4058"), 8])
 		if sell_price(id) > 0:
 			out.append(["Цена продажи: %d мон." % sell_price(id), gray, 7])
@@ -6121,11 +6021,10 @@ func draw_character() -> void:
 			draw_texture(icon_tex(ghost, Color("#a0a0a0")), pos + Vector2(2, 2), Color(1, 1, 1, 0.22))
 	draw_rect(Rect2(38, 30, 62, 92), Color("#e8dcc4"))
 	ell(Vector2(69, 112), Vector2(18, 4), Color(0, 0, 0, 0.18))
-	var ht := person_tex("hero", HERO_COL, "down", 0)
-	var hs := ht.get_size() * 3.0
-	draw_texture_rect(ht, Rect2(Vector2(69 - hs.x / 2, 114 - hs.y), hs), false)
+	var tint := Color(hero_look()["shirt"]).lerp(Color.WHITE, 0.70)
+	draw_texture_rect(painted.hero("down"), Rect2(39, 49, 60, 65), false, tint)
 	if not pet().is_empty():
-		draw_texture(small_mon({"mon": pet()["sp"], "color": D.ELEM[pet()["el"]][2], "size": 16}), Vector2(82, 100))
+		draw_texture_rect(mon_tex(pet()), Rect2(81, 98, 18, 18), false)
 	txt(Vector2(16, 136), "Ур. предметов: %d" % avg_ilvl(), 7, Color("#6a6078"))
 	# характеристики
 	var X := 128.0
@@ -6233,8 +6132,11 @@ func draw_bags() -> void:
 			else:
 				tex2 = item_icon(c["id"])
 			slot_box(pos, tex2, r, i == menu_sel)
-			if c.has("id") and int(c["n"]) > 1:
-				otxt(pos + Vector2(0, 15), str(c["n"]), 6, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 16)
+			if c.has("id"):
+				var count := str(c["n"])
+				var badge := 3.0 + font.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x
+				draw_rect(Rect2(pos + Vector2(15 - badge, 9), Vector2(badge, 6)), Color("#211d2a", 0.92))
+				txt(pos + Vector2(0, 14), count, 6, Color("#fff1cc"), HORIZONTAL_ALIGNMENT_RIGHT, 14)
 			if c.has("g") and int(gear[c["g"]]["req"]) > lvl:
 				draw_rect(Rect2(pos, Vector2(16, 16)), Color(0.8, 0.1, 0.1, 0.3))
 			if i >= cap:
@@ -6249,7 +6151,14 @@ func draw_bags() -> void:
 	else:
 		var c: Dictionary = cells[mini(menu_sel, cells.size() - 1)]
 		var lines := tip_lines(c)
-		lines.append([("[Z — надеть]" if c.has("g") else "[Z — использовать]") + "  [R — выбросить]", Color("#7a7088"), 7])
+		var kind: String = "" if c.has("g") else D.ITEMS[c["id"]].get("kind", "")
+		var hint := "[Z — надеть]" if c.has("g") else ""
+		if kind not in ["", "key", "mat", "goods", "ammo", "repair"]:
+			hint = "[Z — использовать]"
+		if kind != "key":
+			hint += "  [R — выбросить]"
+		if not hint.is_empty():
+			lines.append([hint.strip_edges(), Color("#7a7088"), 7])
 		draw_tip(lines, 175, 30, 128, 166)
 	txt(Vector2(14, 169), "Монеты: %d" % gold, 8, Color("#8a6a10"))
 
@@ -6285,8 +6194,8 @@ func draw_hud() -> void:
 	# рамка героя
 	box(Rect2(4, 4, 104, 27))
 	draw_rect(Rect2(7, 7, 21, 21), Color("#e8dcc4"))
-	var ht := person_tex("hero", HERO_COL, "down", 0)
-	draw_texture_rect_region(ht, Rect2(8, 7, 19, 19), Rect2(2, 0, 12, 12))
+	var ht := portrait_tex("det")
+	draw_texture_rect_region(ht, Rect2(8, 7, 19, 19), Rect2(48, 10, 160, 160))
 	draw_rect(Rect2(7, 7, 21, 21), INK, false, 1.0)
 	if hp * 4 <= max_hp():
 		draw_rect(Rect2(6, 6, 23, 23), Color(1, 0.2, 0.2, 0.5 + 0.5 * sin(t * 8.0)), false, 1.0)
@@ -6301,7 +6210,7 @@ func draw_hud() -> void:
 	if not pet().is_empty():
 		draw_circle(Vector2(17, 43), 9, PAPER)
 		draw_arc(Vector2(17, 43), 9, 0, TAU, 20, INK, 1.0)
-		draw_texture(small_mon({"mon": pet()["sp"], "color": D.ELEM[pet()["el"]][2], "size": 16}), Vector2(9, 34))
+		draw_texture_rect(painted.monster(pet()["sp"]), Rect2(8, 34, 18, 18), false)
 	# миникарта
 	if show_minimap:
 		if minimap_tex == null:
@@ -7321,10 +7230,7 @@ func draw_bestiary(lst: Array, X: float) -> void:
 	var sp: String = lst[mini(menu_sel, lst.size() - 1)]
 	box(Rect2(240, 30, 66, 66))
 	if seen_sp(sp):
-		var s: Dictionary = D.SPECIES[sp]
-		var col: String = s.get("color", D.ELEM[s["elems"][0]][2])
-		var tex2 := small_mon({"mon": sp, "color": col, "size": 48})
-		draw_texture(tex2, Vector2(273 - tex2.get_width() / 2.0, 63 - tex2.get_height() / 2.0))
+		draw_texture_rect(painted.monster(sp), Rect2(244, 33, 58, 60), false)
 	else:
 		txt(Vector2(240, 70), "?", 20, Color("#b0a8c0"), HORIZONTAL_ALIGNMENT_CENTER, 66)
 	txt(Vector2(240, 108), "%d / %d" % [bestiary_seen(), lst.size()], 8, Color("#5a5068"), HORIZONTAL_ALIGNMENT_CENTER, 66)
@@ -7576,11 +7482,9 @@ func gallery() -> void:
 	out.fill(Color("#e8e0d0"))
 	for i in keys2.size():
 		var sp2: String = keys2[i]
-		var s2: Dictionary = D.SPECIES[sp2]
-		var col := Color(s2.get("color", D.ELEM[s2["elems"][0]][2]))
-		var im: Image = art.monster(s2.get("art", sp2), col, 96 if s2["skill"] == "boss" else 80, hash(sp2)).get_image()
+		var im := painted.monster(sp2).get_image()
 		im.convert(Image.FORMAT_RGBA8)
-		im.resize(cell - padding * 2, cell - padding * 2, Image.INTERPOLATE_NEAREST)
+		im.resize(cell - padding * 2, cell - padding * 2, Image.INTERPOLATE_LANCZOS)
 		var offset := Vector2i((i % 8) * cell + padding, (i / 8) * cell + padding)
 		out.blend_rect(im, Rect2i(Vector2i.ZERO, im.get_size()), offset)
 	out.resize(out.get_width() * 2, out.get_height() * 2, Image.INTERPOLATE_NEAREST)
@@ -8003,55 +7907,14 @@ func battle_scene() -> String:
 
 
 const BSCENE := {
-	# небо: верх, середина, горизонт · дальний, средний, ближний планы · земля: дальняя, ближняя · акцент
-	"route": ["#4a90e0", "#8cc8f4", "#f4ecd0", "#9ab8d8", "#6aa870", "#4a8a48", "#8acc62", "#5a9a40", "#fff4b0"],
-	"forest": ["#1a3a48", "#3a7070", "#a8d0a0", "#3a6a68", "#24504a", "#16382e", "#4a8a50", "#2e6a3a", "#f0ffa0"],
-	"lair": ["#120a24", "#3a2050", "#8a5a90", "#3a2a50", "#2a1c3c", "#1a1028", "#4a3a5a", "#2e2440", "#c080ff"],
-	"cave": ["#0a0a18", "#1a1a34", "#34345a", "#2a2a48", "#20203a", "#16162a", "#4a4a6a", "#30304a", "#70d8ff"],
-	"tower": ["#1a1428", "#3a3050", "#8a7090", "#4a4058", "#3a3448", "#2a2438", "#8a7a6a", "#5a4e48", "#ffd070"],
-	"ash": ["#2a0e0e", "#6a2a1a", "#e0784a", "#5a2a28", "#3a1c1c", "#24100e", "#5a4038", "#3a2a26", "#ff9040"],
-	"snow": ["#5a7ab8", "#a8c8e8", "#f4f8ff", "#c8d8ec", "#94b0cc", "#6a88a8", "#e8f0f8", "#c0d0e0", "#ffffff"],
-	"ruins": ["#08061a", "#1e1640", "#5a4a8a", "#2a2448", "#1e1a36", "#141026", "#4a4460", "#2e2a40", "#fff0a0"],
+	"route": "#fff4b0", "forest": "#f0ffa0", "lair": "#c080ff", "cave": "#70d8ff",
+	"tower": "#ffd070", "ash": "#ff9040", "snow": "#ffffff", "ruins": "#fff0a0",
 }
-
-
-func ridge(base: float, amp: float, fq: float, sd: float, col: Color, drift := 0.0, jag := 0.0) -> void:
-	var pts := PackedVector2Array()
-	pts.append(Vector2(-2, 97))
-	var x := -4.0
-	while x <= VW + 4:
-		var xx := x + t * drift
-		var y := base - amp * (0.55 + 0.3 * sin(xx * fq + sd) + 0.15 * sin(xx * fq * 2.9 + sd * 1.7))
-		if jag > 0:
-			y -= jag * absf(fposmod(xx * 0.11 + sd, 2.0) - 1.0)
-		pts.append(Vector2(x, roundf(y)))
-		x += 4.0
-	pts.append(Vector2(VW + 2, 97))
-	draw_colored_polygon(pts, col)
-
-
-func glow_at(c0: Vector2, r: float, col: Color, rings := 4) -> void:
-	for i in rings:
-		var k := 1.0 - float(i) / rings
-		draw_circle(c0, r * (1.0 + (rings - i) * 0.55), Color(col, 0.06 + 0.05 * (1.0 - k)))
-	draw_circle(c0, r, col)
-
-
-func battle_pad(c0: Vector2, rr: Vector2, base: Color, acc: Color) -> void:
-	ell(c0 + Vector2(0, 3), rr + Vector2(2, 2), Color(0, 0, 0, 0.22))
-	ell(c0, rr, base.darkened(0.25))
-	ell(c0 - Vector2(0, 1.5), rr - Vector2(3, 2), base.lightened(0.08))
-	ell(c0 - Vector2(0, 2), rr * Vector2(0.75, 0.55), base.lightened(0.16))
-	var pts := PackedVector2Array()
-	for i in 33:
-		var a := PI + i / 32.0 * PI
-		pts.append(c0 - Vector2(0, 1.5) + Vector2(cos(a) * (rr.x - 3), sin(a) * (rr.y - 2)))
-	draw_polyline(pts, Color(acc, 0.35), 1.0)
 
 
 func draw_battle_fx_front() -> void:
 	var sc := battle_scene()
-	var acc: Color = Color(BSCENE.get(sc, BSCENE["route"])[8])
+	var acc: Color = Color(BSCENE.get(sc, BSCENE["route"]))
 	match sc:
 		"route":
 			for i in 10:
@@ -9126,21 +8989,22 @@ func make_dissolve_noise() -> ImageTexture:
 	return ImageTexture.create_from_image(im)
 
 
+
 func start_dissolve() -> void:
-	var et := mon_tex(enemy, esize())
-	var es := et.get_size()
-	var top := Vector2(232 - es.x / 2, 108 - es.y)
-	var cut := maxf(0.0, 108.0 - 96.0)
+	var et := mon_tex(enemy)
+	var es := Vector2.ONE * (esize() + 10)
+	var top := Vector2(232 - es.x / 2, 102 - es.y)
+	var source_size := et.get_size()
 	dissolver.texture = et
 	dissolver.region_enabled = true
-	dissolver.region_rect = Rect2(0, 0, es.x, es.y - cut)
+	dissolver.region_rect = Rect2(Vector2.ZERO, source_size * Vector2(1.0, 1.0 - 6.0 / es.y))
 	dissolver.position = top.round()
+	dissolver.scale = es / source_size
 	var dm := dissolver.material as ShaderMaterial
 	dm.set_shader_parameter("burn_color", Color(D.ELEM[enemy["el"]][2]).lightened(0.3))
 	dm.set_shader_parameter("dissolve_amount", 0.0)
 	dissolver.visible = true
 	dis_t = t
-
 
 func parry_fx() -> float:
 	vfx("steel-metal-spark", HERO_HIT + Vector2(10, -10), {"sc": 1.6})
@@ -9258,6 +9122,10 @@ const NODE_SPOTS := [
 	[Rect2i(128, 1, 8, 16), ["frost", "frost", "crystal"], 4, "nv"],
 	[Rect2i(96, 18, 32, 21), ["ember", "ash", "ore", "leather_mat"], 6, "aq"],
 	[Rect2i(128, 18, 31, 21), ["ore", "stone", "stone", "crystal", "starshard"], 6, "kq"],
+	[Rect2i(24, 7, 18, 8), ["mint"], 2, ".,g"],
+	[Rect2i(13, 17, 26, 12), ["rowan"], 2, "g;."],
+	[Rect2i(27, 20, 20, 15), ["resin"], 2, "g;."],
+	[Rect2i(70, 43, 22, 10), ["amber"], 2, "c"],
 ]
 
 
@@ -9345,16 +9213,13 @@ func draw_special(p: Vector2i, at: Vector2) -> void:
 
 
 func draw_node(p: Vector2i, at: Vector2) -> void:
-	var ic: Array = D.icon_of(nodes[p]["id"])
-	var ph := t * 3.0 + p.x * 0.7 + p.y * 1.3
-	var o := at + Vector2(8, 10 + sin(ph) * 1.0)
-	ell(at + Vector2(8, 14), Vector2(4, 1.4), Color(0, 0, 0, 0.2))
-	draw_circle(o, 2.6, Color(ic[1]).lightened(0.2))
-	draw_circle(o + Vector2(-0.8, -0.8), 1.0, Color(1, 1, 1, 0.8))
-	var tw := 0.5 + 0.5 * sin(ph * 1.7)
-	var sp := at + Vector2(12, 4)
-	draw_rect(Rect2(sp + Vector2(-1, 0), Vector2(3, 1)), Color(1, 1, 0.8, tw))
-	draw_rect(Rect2(sp + Vector2(0, -1), Vector2(1, 3)), Color(1, 1, 0.8, tw))
+	var icon := item_icon(nodes[p]["id"])
+	var phase := t * 2.4 + p.x * 0.7 + p.y * 1.3
+	var tip := at + Vector2(8, 8 + sin(phase) * 0.85)
+	contact_shadow(at + Vector2(8, 14), Vector2(4, 1.4))
+	draw_texture_rect(icon, Rect2(tip - Vector2(5.5, 5.5), Vector2(11, 11)), false)
+	var glint := at + Vector2(12, 4)
+	draw_circle(glint, 1.15, Color("#fff1b7", 0.55 + 0.38 * sin(phase * 1.7)), true, -1.0, true)
 
 
 func juice_shots() -> void:

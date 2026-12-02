@@ -333,11 +333,32 @@ const ITEMS := {
 	"trout": {"name": "Форель", "kind": "mat", "price": 12},
 	"eel": {"name": "Угорь", "kind": "mat", "price": 18},
 	"goldfish": {"name": "Золотая рыбка", "kind": "mat", "price": 60},
+	"rowan": {"name": "Рябина", "kind": "mat", "price": 7, "desc": "Лесные ягоды для настоев и лакомств."},
+	"mint": {"name": "Лесная мята", "kind": "mat", "price": 8, "desc": "Душистый лист для чая и настоев."},
+	"resin": {"name": "Сосновая смола", "kind": "mat", "price": 9, "desc": "Материал для свечей, луков и походных работ."},
+	"amber": {"name": "Янтарь", "kind": "mat", "price": 23, "desc": "Камень цвета мёда. Ювелиры делают из него обереги."},
+	"rowan_tonic": {"name": "Рябиновый настой", "kind": "heal", "pow": 65, "price": 30, "desc": "Восстанавливает 65 HP."},
+	"mint_draught": {"name": "Мятный настой", "kind": "mana", "pow": 24, "price": 44, "desc": "Восстанавливает 24 MP."},
+	"bog_salve": {"name": "Травяная мазь", "kind": "cure", "pow": 0, "price": 18, "desc": "Снимает отравление в бою и в пути."},
+	"frost_flask": {"name": "Сосуд инея", "kind": "bomb", "el": "water", "pow": 52, "price": 65, "desc": "Наносит 52 урона Водой до учёта стихий. Только в бою."},
+	"storm_flask": {"name": "Сосуд грозы", "kind": "bomb", "el": "storm", "pow": 72, "price": 98, "desc": "Наносит 72 урона Грозой до учёта стихий. Только в бою."},
+	"dawn_flask": {"name": "Сосуд зарницы", "kind": "bomb", "el": "light", "pow": 105, "price": 150, "desc": "Наносит 105 урона Светом до учёта стихий. Только в бою."},
+	"trail_ration": {"name": "Дорожный паёк", "kind": "heal", "pow": 90, "price": 40, "desc": "Восстанавливает 90 HP. Удобно брать с собой в поход."},
+	"forest_treat": {"name": "Лесное лакомство", "kind": "tame", "bonus": 0.12, "pow": 0, "price": 48, "desc": "Прибавляет 12 процентных пунктов к шансу приручить раненого врага, в пределах общего максимума."},
+	"resin_candle": {"name": "Смоляная свеча", "kind": "goods", "price": 30, "desc": "Прочный и душистый товар для заказов мастера."},
+	"herb_bundle": {"name": "Душистый сбор", "kind": "goods", "price": 26, "desc": "Связка мяты и лекарственных трав для деревенских заказов."},
+	"berry_pastila": {"name": "Ягодная пастила", "kind": "goods", "price": 45, "desc": "Деревенское лакомство на продажу."},
+	"amber_brooch": {"name": "Янтарная брошь", "kind": "goods", "price": 112, "desc": "Товар для опытного мастера. Идёт на продажу и в заказы."},
+	"amber_locket": {"name": "Янтарный медальон", "slot": "neck", "base": "amulet", "r": 3, "int": 3, "agi": 1, "price": 235},
+	"rowan_guard": {"name": "Куртка рябинника", "slot": "chest", "base": "jerkin", "r": 2, "def": 5, "agi": 2, "price": 210},
+	"frost_rod": {"name": "Инеевый посох", "slot": "weapon", "base": "staff", "r": 3, "atk": 10, "int": 4, "el": "water", "price": 445},
+	"linden_bow": {"name": "Липовый лук", "slot": "weapon", "base": "bow", "r": 2, "atk": 9, "agi": 3, "price": 240},
+	"weaver_pack": {"name": "Сума ткача", "kind": "bag", "size": 12, "price": 560, "desc": "Сумка на 12 ячеек. Z — повесить на пояс."},
 }
-const SHOP := ["treat", "homestone", "pouch", "satchel", "arrow", "branch", "shortbow", "potion", "hipotion", "ether", "antidote", "bomb", "feather", "dagger", "sword", "leather", "belt", "ring", "amulet"]
-const SHOP2 := ["treat", "homestone", "rscroll", "satchel", "pack", "arrow", "firearrow", "repairkit", "longbow", "potion", "hipotion", "ether", "antidote", "bomb", "feather", "sword", "rune", "leather", "chain", "belt", "ring", "amulet"]
-const SHOP3 := ["treat", "homestone", "rscroll", "arrow", "firearrow", "repairkit", "potion", "hipotion", "megapotion", "ether", "hiether", "antidote", "bomb", "feather", "pack", "silkbag", "rune", "chain", "plate"]
-const SHOP4 := ["treat", "homestone", "rscroll", "arrow", "firearrow", "repairkit", "hunterbow", "hipotion", "megapotion", "hiether", "antidote", "bomb", "feather", "silkbag", "dawn", "plate", "heart"]
+const SHOP := ["treat", "homestone", "pouch", "satchel", "arrow", "branch", "shortbow", "potion", "hipotion", "ether", "antidote", "bomb", "feather", "dagger", "sword", "leather", "belt", "ring", "amulet", "mint", "rowan_tonic"]
+const SHOP2 := ["treat", "homestone", "rscroll", "satchel", "pack", "arrow", "firearrow", "repairkit", "longbow", "potion", "hipotion", "ether", "antidote", "bomb", "feather", "sword", "rune", "leather", "chain", "belt", "ring", "amulet", "bog_salve", "mint_draught", "forest_treat", "linden_bow"]
+const SHOP3 := ["treat", "homestone", "rscroll", "arrow", "firearrow", "repairkit", "potion", "hipotion", "megapotion", "ether", "hiether", "antidote", "bomb", "feather", "pack", "silkbag", "rune", "chain", "plate", "trail_ration", "frost_flask", "storm_flask", "amber_locket"]
+const SHOP4 := ["treat", "homestone", "rscroll", "arrow", "firearrow", "repairkit", "hunterbow", "hipotion", "megapotion", "hiether", "antidote", "bomb", "feather", "silkbag", "dawn", "plate", "heart", "dawn_flask", "frost_rod", "weaver_pack"]
 # рецепты: станция forge (кузнец) / alchemy (алхимик)
 const RECIPES := [
 	{"out": "flame", "st": "forge", "mats": {"core_fire": 2, "stone": 2}, "gold": 80},
@@ -359,6 +380,17 @@ const RECIPES := [
 	{"out": "bomb", "st": "alchemy", "mats": {"core_fire": 1, "stone": 1}, "gold": 0},
 	{"out": "stew", "st": "alchemy", "mats": {"carp": 2, "trout": 1}, "gold": 0},
 	{"out": "elixir", "st": "alchemy", "mats": {"goldfish": 1, "crystal": 1, "petal": 2}, "gold": 0},
+	{"out": "rowan_guard", "st": "forge", "mats": {"leather_mat": 2, "resin": 2, "rowan": 2}, "gold": 45},
+	{"out": "linden_bow", "st": "forge", "mats": {"branch": 3, "resin": 2, "sinew": 1}, "gold": 50},
+	{"out": "amber_locket", "st": "forge", "mats": {"amber": 2, "ore": 1, "flax": 2}, "gold": 65},
+	{"out": "frost_rod", "st": "forge", "mats": {"frost": 4, "crystal": 2, "branch": 1}, "gold": 140},
+	{"out": "weaver_pack", "st": "forge", "mats": {"linen": 3, "leather_mat": 3, "flax": 5}, "gold": 175},
+	{"out": "rowan_tonic", "st": "alchemy", "mats": {"rowan": 2, "herb": 1}, "gold": 0, "n": 2},
+	{"out": "mint_draught", "st": "alchemy", "mats": {"mint": 2, "ember": 1}, "gold": 0, "n": 2},
+	{"out": "bog_salve", "st": "alchemy", "mats": {"gel": 2, "mint": 1}, "gold": 0, "n": 2},
+	{"out": "frost_flask", "st": "alchemy", "mats": {"core_water": 1, "frost": 2}, "gold": 0},
+	{"out": "storm_flask", "st": "alchemy", "mats": {"core_storm": 1, "amber": 1}, "gold": 12},
+	{"out": "dawn_flask", "st": "alchemy", "mats": {"starshard": 2, "crystal": 1, "honey": 1}, "gold": 22},
 ]
 
 # связки стихий: предыдущее действие > текущее
@@ -435,7 +467,7 @@ const SIDEQ := {
 const SIDEQ_ORDER := ["elder_1", "elder_2", "healer_1", "healer_2", "merchant_1", "merchant_2", "kid_1", "kid_2", "woman_1", "woman_2", "traveler_1", "traveler_2", "fisher_1", "fisher_2", "hermit_1", "hermit_2", "mayor_1", "smith_1", "smith_2", "alchemist_1", "alchemist_2", "merchant2_1", "merchant2_2", "healer2_1", "cook_1", "cook_2", "miner_1", "miner_2", "mage_1", "mage2_1", "headman_1", "headman_2", "hunter_1", "hunter_2", "merchant3_1", "merchant3_2", "healer3_1", "mage3_1", "commander_1", "commander_2", "merchant4_1", "healer4_1", "healer4_2", "smith2_1", "smith2_2", "mage4_1"]
 # ---------- путь мастера ----------
 const GOODS_RCP := {"berry+herb": 0, "branch+wax": 0, "berry+honey": 0, "cap+egg": 1, "branch+flax": 1, "flax+flax": 1, "flax+wax": 1,
-	"honey+petal": 2, "crystal+wax": 2, "linen+petal": 3}
+	"honey+petal": 2, "crystal+wax": 2, "linen+petal": 3, "resin+wax": 0, "herb+mint": 0, "honey+rowan": 1, "amber+linen": 2}
 const RANKS := ["Подмастерье", "Ремесленник", "Мастер", "Великий мастер"]
 const RANK_XP := [0, 80, 250, 600]
 # во сколько раз цена товара в деревне отличается от обычной
@@ -446,8 +478,8 @@ const GOODS_MULT := {
 	"zastava": {"mead": 1.4, "sash": 1.5, "tea": 1.3, "basket": 0.8},
 }
 const ORDER_ITEMS := [["tea", 0], ["candle", 0], ["jam", 0], ["herb", 0], ["berry", 0], ["carp", 0],
-	["pie", 1], ["basket", 1], ["linen", 1], ["oil", 1], ["egg", 1], ["honey", 1], ["mead", 2], ["fogcharm", 2], ["sash", 3]]
-const SEEDS := ["herb", "berry", "flax", "petal", "cap"]
+	["pie", 1], ["basket", 1], ["linen", 1], ["oil", 1], ["egg", 1], ["honey", 1], ["mead", 2], ["fogcharm", 2], ["sash", 3], ["resin_candle", 0], ["herb_bundle", 0], ["berry_pastila", 1], ["amber_brooch", 2]]
+const SEEDS := ["herb", "berry", "flax", "petal", "cap", "mint", "rowan"]
 const BRIDGE := {"name": "Мост на восток", "items": {"branch": 12, "ore": 6, "linen": 2}, "rank": 1}
 const BEACONS := {
 	"brod": {"name": "Огонь Вязынки", "items": {"branch": 10, "stone": 6, "oil": 2, "candle": 4}, "rank": 1, "rep": 0},
@@ -474,6 +506,13 @@ const COMBINE := {
 	"berry+herb": ["tea", 2, 0.85], "branch+wax": ["candle", 2, 0.85], "berry+honey": ["jam", 1, 0.8],
 	"cap+egg": ["pie", 2, 0.8], "branch+flax": ["basket", 1, 0.8], "flax+flax": ["linen", 1, 0.75], "flax+wax": ["oil", 1, 0.75],
 	"honey+petal": ["mead", 1, 0.7], "crystal+wax": ["fogcharm", 1, 0.65], "linen+petal": ["sash", 1, 0.6],
+	"herb+rowan": ["rowan_tonic", 2, 0.9], "ember+mint": ["mint_draught", 2, 0.8],
+	"gel+mint": ["bog_salve", 2, 0.9], "egg+pie": ["trail_ration", 2, 0.9],
+	"berry+rowan": ["forest_treat", 2, 0.8], "resin+wax": ["resin_candle", 2, 0.9],
+	"herb+mint": ["herb_bundle", 2, 0.9], "honey+rowan": ["berry_pastila", 2, 0.8],
+	"amber+linen": ["amber_brooch", 1, 0.7], "core_water+frost": ["frost_flask", 1, 0.85],
+	"amber+core_storm": ["storm_flask", 1, 0.75],
+	"oil+starshard": ["dawn_flask", 1, 0.68],
 }
 # вещь + предмет: [база вещи, мин. редкость, макс. редкость, результат, шанс]
 const GEAR_COMBINE := {
@@ -600,6 +639,17 @@ static func mult(atk_el: String, def_el: String) -> float:
 	return 1.0
 
 
+static func stack_limit(id: String) -> int:
+	match ITEMS[id].get("kind", ""):
+		"ammo":
+			return 60
+		"mat":
+			return 40
+		"goods":
+			return 25
+	return 20
+
+
 static func item_desc(id: String) -> String:
 	var it: Dictionary = ITEMS[id]
 	if it.has("desc"):
@@ -670,55 +720,6 @@ const STAT_ORDER := ["atk", "def", "str", "agi", "int", "hp", "crit"]
 
 
 # иконка для обычного (не экипировочного) предмета: [вид, цвет]
-static func icon_of(id: String) -> Array:
-	var it: Dictionary = ITEMS[id]
-	match it.get("kind", ""):
-		"heal":
-			return ["bowl", Color("#e8c070")] if id == "stew" else ["potion", Color.RED]
-		"mana":
-			return ["mana", Color.BLUE]
-		"full":
-			return ["potion", Color("#e8b830")]
-		"cure":
-			return ["potion", Color("#60c060")]
-		"bomb":
-			return ["bomb", Color.BLACK]
-		"escape":
-			return ["feather", Color("#e8e0d0")]
-		"tame":
-			return ["treat", Color.BROWN]
-		"bag":
-			return ["bag", Color("#c8a060") if id != "silkbag" else Color("#c070e0")]
-		"key":
-			return ["rod", Color.WHITE] if id == "rod" else ["lantern", Color("#a8d8ff")]
-	if id.begins_with("core_"):
-		return ["orb", Color(ELEM[id.substr(5)][2])]
-	if id in ["carp", "trout", "eel", "goldfish"]:
-		return ["fish", {"carp": Color("#a0a060"), "trout": Color("#d08080"), "eel": Color("#506070"), "goldfish": Color("#f0b020")}[id]]
-	if id == "starshard":
-		return ["gem", Color("#f0e070")]
-	if id in ["crystal", "stone"]:
-		return ["gem", Color("#7ad0f0") if id == "crystal" else Color("#9a9090")]
-	if id in ["arrow", "firearrow"]:
-		return ["arrow", Color("#ff8a30") if id == "firearrow" else Color("#c8b890")]
-	if id == "repairkit":
-		return ["kit", Color("#9a8070")]
-	if id == "homestone":
-		return ["gem", Color("#f08a40")]
-	if id == "rscroll":
-		return ["scroll", Color("#e8d8a8")]
-	if id == "branch":
-		return ["branch", Color("#8a6a40")]
-	var gi := {"tea": ["bowl", "#7ab050"], "candle": ["lantern", "#f0e0b0"], "jam": ["potion", "#b02040"], "pie": ["bowl", "#c08040"],
-		"basket": ["bag", "#c8a060"], "linen": ["scroll", "#f4f0e8"], "oil": ["potion", "#f0d040"], "mead": ["potion", "#e0a030"],
-		"fogcharm": ["amulet", "#7ad0f0"], "sash": ["belt", "#c03040"], "honey": ["potion", "#e8a020"], "wax": ["mat", "#f0d070"],
-		"egg": ["orb", "#f8f0e0"], "berry": ["orb", "#c02040"], "flax": ["mat", "#6a8ad0"]}
-	if gi.has(id):
-		return [gi[id][0], Color(gi[id][1])]
-	var mc := {"sinew": "#d8b0a0", "ore": "#8a7a8a", "herb": "#60b050", "leather_mat": "#a06a3a", "gel": "#60c070", "cap": "#d05040", "petal": "#f080b0", "chitin": "#6a5a40", "plume": "#b09070", "fur": "#e08040", "wing": "#5a4a6a", "ember": "#ffb040", "scale": "#50a080", "hornmat": "#d0c0a0", "ash": "#7a7070", "frost": "#c8e8f8"}
-	return ["mat", Color(mc.get(id, "#a09080"))]
-
-
 # ===================== комплекты (сеты) =====================
 const SETS := {
 	"lake": {"name": "Убор Поозерья", "zone": "route", "main": "agi", "col": "#3a8ad0",
