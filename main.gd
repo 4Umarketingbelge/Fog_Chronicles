@@ -973,8 +973,11 @@ func portrait_tex(expr: String) -> Texture2D:
 func person_tex(id: String, col: Dictionary, dir: String, fr: int) -> Texture2D:
 	var key := "p:%s:%s:%d" % [id, dir, fr]
 	if id == "hero":
-		col = hero_look()
-		key = "p:hero:%d:%s:%d" % [col.hash(), dir, fr]
+		var look := hero_look()
+		key = "p:hero:%d:%s:%d" % [look.hash(), dir, fr]
+		if not cache.has(key):
+			cache[key] = art.hero_sprite(dir, fr, look)
+		return cache[key]
 	if not cache.has(key):
 		cache[key] = art.person(dir, fr, col)
 	return cache[key]
@@ -4934,7 +4937,8 @@ func draw_battle() -> void:
 
 func tx_hero_back() -> Texture2D:
 	var lk := hero_look()
-	var back := {"shirt": lk["shirt"], "pants": lk["pants"], "weapon": lk.get("weapon", "sword"), "blade": lk.get("blade", Color("#c8d4e0"))}
+	var back := {"skin": lk["skin"], "hair": lk["hair"], "shirt": lk["shirt"], "pants": lk["pants"],
+		"weapon": lk.get("weapon", "sword"), "blade": lk.get("blade", Color("#c8d4e0"))}
 	for k in ["shoe", "cape", "mail", "greaves"]:
 		if lk.has(k):
 			back[k] = lk[k]
@@ -6398,7 +6402,7 @@ func hero_look() -> Dictionary:
 		lk["cape"] = gear_tint(nk, BORDER[int(nk["r"])]).darkened(0.15)
 	var w: Dictionary = equip.get("weapon", {})
 	if not w.is_empty():
-		lk["weapon"] = w["base"]
+		lk["weapon"] = "stick" if w.get("src", "") == "stick" else w["base"]
 		lk["blade"] = gear_tint(w, "#c8d4e0") if (w.has("el") or w.has("set") or int(w["r"]) >= 3) else Color("#c8d4e0")
 	return lk
 
@@ -7564,6 +7568,7 @@ func plural(n: int, one: String, few: String, many: String) -> String:
 func gallery() -> void:
 	var keys2: Array = D.SPECIES.keys()
 	var cell := 96
+	var padding := 4
 	var out := Image.create(cell * 8, cell * ceili(keys2.size() / 8.0), false, Image.FORMAT_RGBA8)
 	out.fill(Color("#e8e0d0"))
 	for i in keys2.size():
@@ -7572,8 +7577,9 @@ func gallery() -> void:
 		var col := Color(s2.get("color", D.ELEM[s2["elems"][0]][2]))
 		var im: Image = art.monster(s2.get("art", sp2), col, 96 if s2["skill"] == "boss" else 80, hash(sp2)).get_image()
 		im.convert(Image.FORMAT_RGBA8)
-		im.resize(cell, cell, Image.INTERPOLATE_NEAREST)
-		out.blend_rect(im, Rect2i(0, 0, cell, cell), Vector2i((i % 8) * cell, (i / 8) * cell))
+		im.resize(cell - padding * 2, cell - padding * 2, Image.INTERPOLATE_NEAREST)
+		var offset := Vector2i((i % 8) * cell + padding, (i / 8) * cell + padding)
+		out.blend_rect(im, Rect2i(Vector2i.ZERO, im.get_size()), offset)
 	out.resize(out.get_width() * 2, out.get_height() * 2, Image.INTERPOLATE_NEAREST)
 	out.save_png(screenshot_path("36_gallery"))
 	print("GALLERY: ", keys2)
@@ -8205,7 +8211,7 @@ func vfx_shots() -> void:
 		i += 1
 	for b in ["sword", "axe", "dagger"]:
 		vfxs.clear()
-		equip["weapon"] = gear_from_id({"sword": "stick", "axe": "pike", "dagger": "dagger"}[b])
+		equip["weapon"] = gear_from_id({"sword": "sword", "axe": "pike", "dagger": "dagger"}[b])
 		equip["weapon"]["base"] = b
 		attack_fx()
 		hit_enemy(12, b == "axe", "none")

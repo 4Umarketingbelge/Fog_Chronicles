@@ -12,9 +12,12 @@ const WATER := Color("#3a8ee0")
 const WOOD := Color("#a8703c")
 const STONE := Color("#8e8a96")
 const INK := Color("#160f1e")
+const HERO_LINEN := Color("#fff0c8")
+const HERO_STITCH := Color("#c77640")
 
 var img: Image
 var u := 1.0
+var clustered_shading := false
 var rng := RandomNumberGenerator.new()
 
 
@@ -44,10 +47,11 @@ static func ramp(base: Color) -> Array:
 
 
 # ---------- примитивы ----------
-func canvas(w: int, h: int, unit := 1.0) -> void:
+func canvas(w: int, h: int, unit := 1.0, use_clustered_shading := false) -> void:
 	img = Image.create(w, h, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	u = unit
+	clustered_shading = use_clustered_shading
 
 
 func tex() -> ImageTexture:
@@ -63,6 +67,9 @@ func px(x: int, y: int, c: Color) -> void:
 
 
 func shade(rp: Array, l: float, x: int, y: int) -> Color:
+	if clustered_shading:
+		var dither: float = BAYER[((y >> 1) & 3) * 4 + ((x >> 1) & 3)] / 16.0 - 0.47
+		return rp[clampi(int(floor(l * 4.0 + 0.5 + dither * 0.38)), 0, 4)]
 	var b: float = BAYER[(y & 3) * 4 + (x & 3)] / 16.0 - 0.47
 	return rp[clampi(int(floor(l * 4.0 + 0.5 + b * 0.85)), 0, 4)]
 
@@ -889,21 +896,176 @@ func person(dir: String, fr: int, col: Dictionary) -> ImageTexture:
 	return tex()
 
 
+# ---------- герой на карте: 16x20, три фазы шага ----------
+const HERO_HEAD := {
+	"down": [
+		"......hH........",
+		"....hhhhHHh.....",
+		"...hhhhhHHKk....",
+		"..kHhhHHKKKkk...",
+		"..kHHKKKsKKkk...",
+		"..kHKasssKsKk...",
+		"..kKssasssakk...",
+		"..ksasissisak...",
+		"...kasssssak....",
+		"....kaassaak....",
+		".....kkkkk......",
+	],
+	"up": [
+		"......hH........",
+		"....hhhhHHh.....",
+		"...hhhhhHHKk....",
+		"..kHhhHHKKKkk...",
+		"..kHHHHHKKKkk...",
+		"..kHhHHKHKkkk...",
+		"..kHHHHKHKkkk...",
+		"..kKHHKHHKkkk...",
+		"...kKHHHKKkk....",
+		"....kKKKkkk.....",
+		".....kkkkk......",
+	],
+	"right": [
+		"......hH........",
+		"....hhhhHHh.....",
+		"...kHhhhhHHK....",
+		"..kHHhHHKKKKk...",
+		"..kHHHKKHKKKk...",
+		"..kKHHKHKKssak..",
+		"..kKHKssKssisk..",
+		"...kKKassaassk..",
+		"...kkKKasssak...",
+		"....kkKaaaak....",
+		".....kkkkkk.....",
+	],
+}
+const HERO_COAT := {
+	"down": [
+		"...kJjffjjLk....",
+		"..kJfFggfLLLk...",
+		"..kJjBBjjbLLk...",
+		"...kJjBbJLLk....",
+		"...kJjBbJLLk....",
+		"...kjfgfJLLk....",
+		"....kkkkkkk.....",
+	],
+	"up": [
+		"...kJjffjjLk....",
+		"..kJfFfffbLLk...",
+		"..kJjBBbjjLLk...",
+		"...kJBAAbJLk....",
+		"...kJBAAbJLk....",
+		"...kJbBBbLkk....",
+		"....kkkkkkk.....",
+	],
+	"right": [
+		"....kJjffLLk....",
+		"...kbJfgfLLLk...",
+		"..kbbJjjbbLLk...",
+		"..kBAJjBbJLk....",
+		"..kbBJBBjLLk....",
+		"...kkJfgfLkk....",
+		".....kkkkkk.....",
+	],
+}
+
+
+func sprite_rows(rows: Array, at: Vector2i, palette: Dictionary) -> void:
+	for y in rows.size():
+		var row: String = rows[y]
+		for x in row.length():
+			if row[x] != ".":
+				px(at.x + x, at.y + y, palette[row[x]])
+
+
+func hero_sprite(dir: String, frame: int, look: Dictionary) -> ImageTexture:
+	canvas(16, 20)
+	var flip := dir == "left"
+	if flip:
+		dir = "right"
+	var skin := ramp(look["skin"])
+	var hair := ramp(look["hair"])
+	var jacket := ramp(look["shirt"])
+	var pants := ramp(look["pants"])
+	var boots := ramp(look.get("shoe", Color("#56362e")))
+	var palette := {
+		"k": Color("#241b31"), "h": hair[4], "H": hair[3], "K": hair[1],
+		"s": skin[3], "a": skin[1], "i": Color("#342346"),
+		"j": jacket[2], "J": jacket[3], "L": jacket[1],
+		"f": HERO_LINEN, "F": Color("#fffbe1"), "g": HERO_STITCH,
+		"b": Color("#533443"), "B": Color("#92604e"), "A": Color("#d79763"),
+	}
+	var stride := 0 if frame == 0 else (1 if frame == 1 else -1)
+	for side: int in [-1, 1]:
+		var x := 6 + (side if dir == "right" else side * 2)
+		if dir == "right":
+			x += 2 + side * stride
+		var lift := maxi(0, side * stride) if dir != "right" else int(stride * side < 0)
+		var y := 16 - lift
+		for offset in 3:
+			for leg_y in 3:
+				px(x + offset, y + leg_y, pants[3 - offset])
+			px(x + offset, y + 3, boots[1] if offset == 2 else boots[3])
+		if dir == "right":
+			px(x + 3, y + 3, boots[2])
+		if look.get("greaves", false):
+			px(x + 1, y + 2, Color("#c9d7e5"))
+	var arm_swing := stride if dir != "up" else -stride
+	if dir != "right":
+		for side: int in [-1, 1]:
+			var x := 2 if side == -1 else 12
+			var y := 11 + mini(0, arm_swing * side)
+			sprite_rows(["kJk", "kJk", "kfk", ".ak"], Vector2i(x, y), palette)
+	sprite_rows(HERO_COAT[dir], Vector2i(0, 9), palette)
+	if look.has("cape") and dir == "up":
+		p([Vector2(4, 10), Vector2(11, 10), Vector2(13, 17), Vector2(3, 17)], ramp(look["cape"]))
+		px(4, 16, HERO_LINEN)
+		px(11, 16, HERO_LINEN)
+	if look.get("mail", false):
+		for mark in [Vector2i(4, 11), Vector2i(5, 12), Vector2i(10, 11)]:
+			px(mark.x, mark.y, Color("#d6e5ec"))
+	if dir == "right":
+		sprite_rows(["kJk", "kJk", "kfk", ".ak"], Vector2i(9 + stride, 11), palette)
+	var headgear: String = look.get("style", "")
+	if headgear in ["helm", "hood"]:
+		var cap := ramp(look["cap"])
+		palette["h"] = cap[4]
+		palette["H"] = cap[2]
+		palette["K"] = cap[1]
+	sprite_rows(HERO_HEAD[dir], Vector2i.ZERO, palette)
+	if headgear == "helm":
+		var edge := Color("#e0e9f1")
+		ln(Vector2(4, 4), Vector2(10, 4), edge)
+		if dir == "down":
+			ln(Vector2(7, 4), Vector2(7, 7), edge)
+	elif headgear == "hood":
+		ln(Vector2(4, 4), Vector2(3, 8), palette["K"])
+		ln(Vector2(11, 4), Vector2(12, 8), palette["K"])
+	if flip:
+		img.flip_x()
+	return tex()
+
+
 # ---------- герой в бою (вид со спины) 48x64 ----------
 func hero_back(look := {}) -> ImageTexture:
-	canvas(48, 64)
+	canvas(48, 64, 1.0, true)
 	var pants := ramp(look.get("pants", Color("#3a3a58")))
 	var shoe := ramp(look.get("shoe", Color("#4a3428")))
-	r(16, 44, 7, 13, pants)
-	r(26, 44, 7, 13, pants)
+	p([Vector2(15, 44), Vector2(24, 43), Vector2(23, 58), Vector2(14, 58)], pants)
+	p([Vector2(24, 44), Vector2(33, 43), Vector2(35, 57), Vector2(26, 58)], pants)
 	if look.get("greaves", false):
 		r(16, 47, 7, 2, ramp(Color("#d8e0ea")))
 		r(26, 47, 7, 2, ramp(Color("#d8e0ea")))
-	r(15, 55, 9, 7, shoe)
-	r(25, 55, 9, 7, shoe)
+	p([Vector2(14, 53), Vector2(23, 54), Vector2(22, 61), Vector2(12, 62), Vector2(12, 59)], shoe)
+	p([Vector2(26, 54), Vector2(34, 53), Vector2(37, 59), Vector2(36, 61), Vector2(26, 61)], shoe)
+	ln(Vector2(15, 55), Vector2(22, 56), shoe[3])
+	ln(Vector2(27, 56), Vector2(34, 55), shoe[3])
 	# оружие в правой руке
 	var blade := ramp(look.get("blade", Color("#c8d4e0")))
 	match look.get("weapon", "sword"):
+		"stick":
+			p([Vector2(39, 49), Vector2(42, 23), Vector2(40, 13), Vector2(43, 9), Vector2(46, 22), Vector2(42, 49)], ramp(WOOD))
+			ln(Vector2(44, 25), Vector2(47, 19), Color("#856047"), 2.0)
+			ln(Vector2(42, 19), Vector2(41, 12), Color("#e3b274"))
 		"axe":
 			ln(Vector2(41, 48), Vector2(43, 6), WOOD.darkened(0.2), 3)
 			p([Vector2(43, 4), Vector2(48, 2), Vector2(48, 17), Vector2(43, 14)], blade)
@@ -932,12 +1094,12 @@ func hero_back(look := {}) -> ImageTexture:
 			r(40, 41, 3, 6, ramp(WOOD))
 	var shirt := ramp(look.get("shirt", Color("#d84a3a")))
 	# туловище (вид со спины)
-	p([Vector2(13, 19), Vector2(35, 19), Vector2(33, 46), Vector2(15, 46)], shirt)
-	e(24, 22, 11, 5, shirt)
-	ln(Vector2(24, 23), Vector2(24, 42), shirt[1], 1)
-	ln(Vector2(17, 28), Vector2(21, 34), shirt[1], 1)
-	ln(Vector2(31, 28), Vector2(27, 34), shirt[1], 1)
-	ln(Vector2(32, 21), Vector2(31, 44), shirt[3], 1)
+	p([Vector2(12, 22), Vector2(20, 17), Vector2(30, 18), Vector2(36, 23), Vector2(34, 36),
+		Vector2(36, 49), Vector2(26, 51), Vector2(24, 47), Vector2(22, 50), Vector2(13, 48), Vector2(15, 36)], shirt)
+	ln(Vector2(15, 26), Vector2(19, 40), shirt[1])
+	ln(Vector2(32, 26), Vector2(29, 39), shirt[1])
+	ln(Vector2(30, 46), Vector2(34, 46), shirt[3])
+	ln(Vector2(15, 46), Vector2(21, 47), shirt[3])
 	if look.get("mail", false):
 		var ml := ramp(Color("#b8c2d0"))
 		p([Vector2(14, 20), Vector2(34, 20), Vector2(32.5, 42), Vector2(15.5, 42)], ml)
@@ -946,24 +1108,36 @@ func hero_back(look := {}) -> ImageTexture:
 				c(xx, yy, 0.8, ml[1])
 	var belt := ramp(Color("#6a4628"))
 	r(15, 41, 18, 4, belt)
-	r(22, 41, 4, 4, ramp(Color("#e0b030")))
 	if look.has("cape"):
-		p([Vector2(15, 20), Vector2(33, 20), Vector2(39, 58), Vector2(9, 58)], ramp(look["cape"]))
-		ln(Vector2(20, 24), Vector2(16, 56), Color(0, 0, 0, 0.18), 1)
-		ln(Vector2(28, 24), Vector2(32, 56), Color(0, 0, 0, 0.18), 1)
-	e(9, 31, 4.5, 10, shirt)
-	e(39, 30, 4.5, 10, shirt)
-	c(8.5, 41, 3, Color("#f0c098"))
-	c(41, 39.5, 3, Color("#f0c098"))
-	r(15, 19, 18, 5, shirt)
+		var cape := ramp(look["cape"])
+		p([Vector2(15, 20), Vector2(33, 20), Vector2(36, 39), Vector2(39, 57), Vector2(28, 55),
+			Vector2(22, 58), Vector2(9, 56)], cape)
+		ln(Vector2(20, 27), Vector2(16, 54), cape[3])
+		ln(Vector2(28, 25), Vector2(30, 53), cape[1])
+	else:
+		ln(Vector2(17, 23), Vector2(29, 39), belt[0], 4)
+		ln(Vector2(17, 23), Vector2(29, 39), belt[3])
+		p([Vector2(27, 34), Vector2(33, 36), Vector2(34, 44), Vector2(30, 47), Vector2(24, 44), Vector2(24, 38)], belt)
+		ln(Vector2(25, 41), Vector2(32, 42), Color("#cc9861"))
+		c(29, 42, 1, Color("#eec278"))
+	p([Vector2(14, 21), Vector2(9, 22), Vector2(6, 32), Vector2(5, 38), Vector2(10, 40), Vector2(12, 34)], shirt)
+	p([Vector2(34, 21), Vector2(39, 22), Vector2(42, 29), Vector2(44, 35), Vector2(39, 38), Vector2(36, 30)], shirt)
+	ln(Vector2(6, 37), Vector2(10, 38), HERO_LINEN, 2)
+	ln(Vector2(39, 36), Vector2(43, 34), HERO_LINEN, 2)
+	var skin: Color = look.get("skin", Color("#f4c8a0"))
+	e(8, 41, 3.1, 3.2, ramp(skin))
+	e(41, 39, 3.1, 3.2, ramp(skin))
 	if look.get("mail", false):
-		for i in 3:
-			ln(Vector2(16, 21 + i), Vector2(32, 21 + i), Color(1, 1, 1, 0.25))
 		e(9, 24, 5, 4, ramp(Color("#c8d0dc")))
-		e(39, 23, 5, 4, ramp(Color("#c8d0dc")))
-	c(13.5, 15, 2.2, Color("#f0c098"))
-	c(34.5, 15, 2.2, Color("#f0c098"))
-	var hair := ramp(Color("#4a3a8a"))
+		e(38, 23, 5, 4, ramp(Color("#c8d0dc")))
+	var linen := ramp(HERO_LINEN)
+	p([Vector2(12, 19), Vector2(35, 18), Vector2(34, 23), Vector2(27, 26), Vector2(20, 24), Vector2(13, 25)], linen)
+	p([Vector2(26, 22), Vector2(30, 23), Vector2(25, 32), Vector2(19, 36), Vector2(21, 30)], linen)
+	ln(Vector2(20, 34), Vector2(25, 30), HERO_STITCH)
+	c(30, 23, 1.5, Color("#ecb460"))
+	c(13.5, 15, 2.2, skin)
+	c(34.5, 15, 2.2, skin)
+	var hair := ramp(look.get("hair", Color("#4a3a8a")))
 	match look.get("head", ""):
 		"helm":
 			var hm := ramp(look.get("headc", Color("#b8c0cc")))
@@ -975,16 +1149,19 @@ func hero_back(look := {}) -> ImageTexture:
 			e(24, 14, 12.5, 13, hd)
 			p([Vector2(12, 16), Vector2(36, 16), Vector2(38, 26), Vector2(10, 26)], hd)
 		_:
-			e(24, 13, 10.5, 11, hair)
-			for i in 4:
-				ln(Vector2(18 + i * 4, 5), Vector2(17 + i * 4, 20), hair[1])
+			p([Vector2(11, 15), Vector2(14, 7), Vector2(20, 3), Vector2(27, 1), Vector2(27, 4),
+				Vector2(33, 4), Vector2(37, 11), Vector2(35, 20), Vector2(29, 24), Vector2(28, 21),
+				Vector2(22, 24), Vector2(18, 21), Vector2(15, 21)], hair)
+			ln(Vector2(16, 11), Vector2(25, 5), hair[4])
+			ln(Vector2(22, 12), Vector2(28, 7), hair[3])
+			ln(Vector2(28, 16), Vector2(31, 9), hair[1])
 	outline()
 	return tex()
 
 
 # ---------- монстры ----------
 func monster(kind: String, el: Color, size: int, seed: int) -> ImageTexture:
-	canvas(size, size, size / (80.0 if kind in ["boss", "ashlord", "mara", "cmok"] else 64.0))
+	canvas(size, size, size / (80.0 if kind in ["boss", "ashlord", "mara", "cmok"] else 64.0), true)
 	rng.seed = seed
 	var rp := ramp(el)
 	var dark := ramp(el.darkened(0.35))
@@ -1324,6 +1501,16 @@ func flower_at(cx: float, cy: float, col: Color) -> void:
 	c(cx, cy, 1.0, Color("#f0d040"))
 
 
+func jewel(center: Vector2, radii: Vector2, color: Color, shine: Color) -> void:
+	var top := center - Vector2(0, radii.y)
+	var left := center - Vector2(radii.x, 0)
+	var right := center + Vector2(radii.x, 0)
+	var bottom := center + Vector2(0, radii.y)
+	p([top, right, bottom, left], ramp(color))
+	ln(top, left, shine)
+	ln(left, bottom, color.darkened(0.18))
+
+
 # Существа белорусского фольклора. Возвращает true, если нарисовано.
 
 
@@ -1335,42 +1522,56 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 	var linen := ramp(Color("#ece4d2"))
 	match kind:
 		"bagnik":
-			var mud := ramp(Color("#4e5a32"))
-			var moss := ramp(Color("#6e9a3a"))
-			e(32, 54, 29, 8, ramp(Color("#2e4a5a")))
-			for x in [12, 18, 47, 53]:
-				ln(Vector2(x, 54), Vector2(x + 2, 20 + x % 7), Color("#8a9a4a"), 1.5)
-				e(x + 2, 22 + x % 7, 1.8, 4, ramp(Color("#6a4424")))
-			e(32, 44, 20, 17, mud, 55.0)
-			for i in 7:
-				e(17 + i * 5, 30 + absf(i - 3) * 2.2, 4.5, 3, moss)
-			geye(25, 41, 3.2, el)
-			geye(39, 41, 3.2, el)
-			ln(Vector2(26, 49), Vector2(38, 49), Color("#1a1a10"), 1.5)
-			for q in [Vector2(20, 51), Vector2(44, 52), Vector2(30, 53)]:
-				c(q.x, q.y, 1.4, moss[3])
-			e(52, 56, 5, 2, green)
-			flower_at(52, 55, Color("#f8f0f8"))
+			var mire := ramp(Color("#244651"))
+			var mud := ramp(Color("#35584e").lerp(el, 0.18))
+			var reeds := ramp(Color("#87a253"))
+			var lily := ramp(Color("#588e64"))
+			e(32, 54, 29, 7, mire)
+			ln(Vector2(6, 55), Vector2(17, 56), Color("#71a7a5"))
+			ln(Vector2(47, 57), Vector2(58, 55), Color("#71a7a5"))
+			for q in [Vector2(12, 26), Vector2(18, 19), Vector2(48, 23), Vector2(53, 31)]:
+				ln(q, q + Vector2(1, 26), reeds[2], 2)
+				e(q.x, q.y, 1.6, 3.6, ramp(Color("#a97c4b")))
+			p([Vector2(10, 52), Vector2(16, 44), Vector2(22, 38), Vector2(24, 33), Vector2(35, 29),
+				Vector2(45, 37), Vector2(48, 46), Vector2(55, 53), Vector2(47, 58), Vector2(18, 58)], mud)
+			p([Vector2(19, 41), Vector2(30, 30), Vector2(40, 30), Vector2(44, 37), Vector2(35, 37),
+				Vector2(29, 44), Vector2(24, 42), Vector2(20, 46)], lily)
+			p([Vector2(22, 45), Vector2(29, 40), Vector2(32, 43), Vector2(36, 40), Vector2(45, 44),
+				Vector2(44, 51), Vector2(24, 52)], mire)
+			geye(27, 45, 3.2, el.lerp(Color("#bbffae"), 0.42))
+			geye(39, 44, 3.2, el.lerp(Color("#bbffae"), 0.42))
+			ln(Vector2(25, 52), Vector2(35, 53), Color("#172a34"))
+			ln(Vector2(35, 53), Vector2(43, 51), Color("#172a34"))
+			p([Vector2(40, 30), Vector2(44, 25), Vector2(52, 26), Vector2(51, 30), Vector2(54, 33), Vector2(46, 34)], lily)
+			flower_at(47, 26, Color("#f0a8c0"))
+			for q in [Vector2(11, 40), Vector2(53, 41), Vector2(56, 49)]:
+				c(q.x, q.y, 1.4, Color("#a5d5c3"))
 		"auka":
-			var bark := ramp(Color("#8a6a48"))
-			r(25, 51, 5, 11, bark)
-			r(34, 51, 5, 11, bark)
-			e(32, 44, 14, 12, bark)
-			e(32, 46, 8, 7, ramp(Color("#c8a878")))
-			ln(Vector2(20, 40), Vector2(14, 31), bark[2], 3.0)
-			ln(Vector2(44, 40), Vector2(50, 31), bark[2], 3.0)
-			c(14, 29, 3, bark[3])
-			c(50, 29, 3, bark[3])
-			e(32, 28, 11, 10, ramp(Color("#d0a880")))
-			e(32, 18, 19, 9, rp, 22.0)
-			for q in [Vector2(22, 15), Vector2(32, 12), Vector2(41, 15)]:
-				c(q.x, q.y, 2.2, Color("#fff6e8"))
-			eye(27, 27, 3.2)
-			eye(37, 27, 3.2)
-			c(32, 34, 3, Color("#3a1420"))
-			c(32, 35, 1.4, Color("#c04050"))
-			for i in 3:
-				ln(Vector2(54 + i * 3, 26 - i), Vector2(56 + i * 3, 30), light[4])
+			var bark := ramp(Color("#725148"))
+			var cap := ramp(Color("#ad4b55").lerp(el, 0.48))
+			var gills := ramp(Color("#eacba4"))
+			var vest := ramp(Color("#55715a"))
+			p([Vector2(23, 45), Vector2(41, 46), Vector2(44, 58), Vector2(37, 61), Vector2(33, 54),
+				Vector2(27, 60), Vector2(20, 58)], bark)
+			p([Vector2(22, 37), Vector2(31, 32), Vector2(42, 37), Vector2(44, 51), Vector2(33, 55), Vector2(22, 50)], vest)
+			ln(Vector2(24, 39), Vector2(15, 33), bark[3], 3)
+			ln(Vector2(15, 33), Vector2(12, 26), bark[2], 3)
+			c(12, 26, 3, bark[4])
+			ln(Vector2(41, 39), Vector2(49, 35), bark[2], 3)
+			ln(Vector2(31, 42), Vector2(34, 52), vest[4])
+			e(32, 28, 11, 11, gills)
+			p([Vector2(8, 24), Vector2(14, 17), Vector2(25, 8), Vector2(40, 7), Vector2(50, 12),
+				Vector2(57, 24), Vector2(46, 25), Vector2(38, 22), Vector2(21, 28)], cap)
+			ln(Vector2(11, 24), Vector2(22, 25), gills[3], 2)
+			ln(Vector2(43, 23), Vector2(54, 24), gills[2], 2)
+			for q in [Vector2(19, 19), Vector2(29, 13), Vector2(43, 14), Vector2(49, 19)]:
+				e(q.x, q.y, 2.5, 1.7, gills)
+			eye(27, 29, 2.7, Color("#47685b"))
+			eye(37, 27, 2.7, Color("#47685b"))
+			e(34, 35, 3.2, 2.5, ramp(Color("#3a1931")))
+			c(34.5, 35.5, 1, Color("#dd7e80"))
+			for q in [Vector2(49, 30), Vector2(55, 27), Vector2(57, 34)]:
+				c(q.x, q.y, 1.2, cap[4])
 		"polevik":
 			var straw := ramp(Color("#d8b860"))
 			p([Vector2(21, 62), Vector2(43, 62), Vector2(40, 30), Vector2(24, 30)], straw)
@@ -1392,6 +1593,10 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 			eye(28, 22, 2.8, rp[1])
 			eye(36, 22, 2.8, rp[1])
 			ln(Vector2(29, 27), Vector2(35, 27), Color("#7a4a2a"))
+			for q in [Vector2(27, 11), Vector2(36, 10), Vector2(40, 15)]:
+				p([q, q + Vector2(2, -6), q + Vector2(4, -2)], straw)
+			for q in [Vector2(27, 50), Vector2(33, 54), Vector2(39, 50)]:
+				jewel(q, Vector2(2, 2), Color("#923b50"), Color("#efad87"))
 		"kaduk":
 			var pale := ramp(Color("#a8b884"))
 			ln(Vector2(26, 48), Vector2(21, 62), pale[1], 2.0)
@@ -1413,6 +1618,10 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 			ln(Vector2(18, 34), Vector2(26, 34), Color("#2a2a10"))
 			c(12, 54, 1.4, Color("#a0d040"))
 			c(48, 56, 1.2, Color("#a0d040"))
+			p([Vector2(34, 28), Vector2(47, 31), Vector2(50, 37), Vector2(39, 33)], rp)
+			p([Vector2(38, 40), Vector2(50, 43), Vector2(46, 49), Vector2(40, 46)], rp)
+			for q in [Vector2(26, 39), Vector2(30, 48), Vector2(42, 37), Vector2(43, 47)]:
+				jewel(q, Vector2(2, 3), Color("#85964e"), light[4])
 		"puschevik":
 			var bark2 := ramp(Color("#6a5034"))
 			var moss2 := ramp(Color("#5a8a3a"))
@@ -1435,6 +1644,11 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 			e(51, 3, 3, 2, green)
 			geye(27, 22, 2.6, el)
 			geye(37, 22, 2.6, el)
+			for q in [Vector2(10, 8), Vector2(18, 12), Vector2(49, 9), Vector2(54, 15)]:
+				p([q, q + Vector2(2, -4), q + Vector2(5, -4), q + Vector2(4, 0)], moss2)
+			p([Vector2(24, 31), Vector2(33, 28), Vector2(43, 32), Vector2(37, 36), Vector2(31, 35), Vector2(27, 39)], moss2)
+			flower_at(33, 34, Color("#f0bcc5"))
+			ln(Vector2(30, 44), Vector2(31, 55), bark2[3])
 		"leshuk":
 			var fur := ramp(Color("#7a5a3a"))
 			ln(Vector2(44, 52), Vector2(58, 42), fur[1], 3.0)
@@ -1455,6 +1669,13 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 			ln(Vector2(25, 34), Vector2(39, 34), INK, 1.5)
 			px(int(28 * u), int(35 * u), Color.WHITE)
 			px(int(35 * u), int(35 * u), Color.WHITE)
+			p([Vector2(39, 47), Vector2(46, 49), Vector2(54, 44), Vector2(60, 33),
+				Vector2(62, 42), Vector2(57, 51), Vector2(46, 55)], fur)
+			p([Vector2(55, 43), Vector2(60, 33), Vector2(62, 42), Vector2(58, 48)], green)
+			p([Vector2(18, 19), Vector2(7, 15), Vector2(18, 24)], red)
+			p([Vector2(45, 19), Vector2(57, 15), Vector2(46, 23)], red)
+			ln(Vector2(22, 38), Vector2(39, 45), wood[0], 2)
+			jewel(Vector2(37, 44), Vector2(2, 3), el, Color("#f9e3ac"))
 		"upyr":
 			var cloak := ramp(Color("#2a2030"))
 			p([Vector2(32, 12), Vector2(60, 54), Vector2(48, 48), Vector2(42, 60), Vector2(32, 50), Vector2(22, 60), Vector2(16, 48), Vector2(4, 54)], cloak)
@@ -1472,6 +1693,11 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 			geye(36, 22, 1.8, Color("#ff2020"))
 			p([Vector2(29, 28), Vector2(31, 28), Vector2(30, 32)], ramp(Color.WHITE))
 			p([Vector2(33, 28), Vector2(35, 28), Vector2(34, 32)], ramp(Color.WHITE))
+			ln(Vector2(9, 48), Vector2(24, 23), Color("#8d667e"))
+			ln(Vector2(54, 46), Vector2(40, 24), dark[4])
+			ln(Vector2(24, 43), Vector2(31, 47), rp[2])
+			ln(Vector2(41, 43), Vector2(33, 47), rp[2])
+			jewel(Vector2(32, 38), Vector2(2, 2.8), Color("#b54e66"), Color("#ffd5be"))
 		"blud":
 			glow(32, 30, 28, el, 0.1)
 			var mist := ramp(Color("#c8d0e4"))
@@ -1489,6 +1715,11 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 				var q := Vector2(32 + cos(a) * 24, 28 + sin(a) * 18)
 				c(q.x, q.y, 2.6, Color(el.lightened(0.3), 0.8))
 				c(q.x, q.y, 1.1, Color.WHITE)
+			ln(Vector2(20, 19), Vector2(32, 15), light[3])
+			ln(Vector2(32, 15), Vector2(41, 19), light[3])
+			jewel(Vector2(32, 19), Vector2(2.4, 3.2), el, light[4])
+			for q in [Vector2(19, 39), Vector2(45, 34), Vector2(25, 51)]:
+				ln(q, q + Vector2(6, 2), Color(light[4], 0.62))
 		"cmochonok":
 			var sc := ramp(Color("#4a8a4a"))
 			for i in 10:
@@ -1510,6 +1741,10 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 			eye(46, 20, 3, Color("#f0c020"), Vector2(0.5, 0))
 			c(58, 24, 1, INK)
 			c(61, 21, 1.5, Color(0.85, 0.85, 0.85, 0.6))
+			for q in [Vector2(34, 38), Vector2(35, 43), Vector2(39, 40)]:
+				p([q, q + Vector2(2, -2), q + Vector2(4, 0), q + Vector2(2, 2)], light)
+			ln(Vector2(52, 28), Vector2(59, 27), sc[0])
+			jewel(Vector2(9, 46), Vector2(2.5, 3), Color("#cfa65b"), Color("#ffed9f"))
 		"volat", "cvolat":
 			var crys := kind == "cvolat"
 			var sk := ramp(Color("#9ad0e0")) if crys else ramp(Color("#d8a888"))
@@ -1536,22 +1771,41 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 					p([Vector2(q[0] - 3, q[1] + 4), Vector2(q[0], q[1] - 8), Vector2(q[0] + 3, q[1] + 4)], cr)
 				c(28.5, 22, 1.2, Color("#7ff0ff"))
 				c(35.5, 22, 1.2, Color("#7ff0ff"))
+			var chisel := ramp(Color("#836e65") if not crys else Color("#51798f"))
+			ln(Vector2(12, 14), Vector2(20, 8), chisel[1])
+			ln(Vector2(20, 8), Vector2(32, 10), chisel[1])
+			ln(Vector2(32, 10), Vector2(40, 4), chisel[1])
+			for x in [25, 32, 39]:
+				jewel(Vector2(x, 45), Vector2(2, 2), Color("#8f4d45"), light[4])
+			if crys:
+				for q in [Vector2(18, 9), Vector2(47, 12), Vector2(46, 32)]:
+					jewel(q, Vector2(2.5, 4.5), Color("#a6eeed"), Color("#f1ffff"))
 		"kladnik":
-			var goldr := ramp(Color("#e0b030"))
-			e(32, 57, 27, 7, goldr)
-			for i in 9:
-				c(rng.randf_range(10, 54), rng.randf_range(52, 60), 1.6, Color("#fff0a0"))
-			p([Vector2(6, 58), Vector2(10, 40), Vector2(14, 58)], rp)
-			p([Vector2(50, 58), Vector2(55, 36), Vector2(60, 58)], rp)
-			p([Vector2(32, 12), Vector2(46, 54), Vector2(18, 54)], ramp(Color("#4a3a5a")))
-			e(32, 28, 6.5, 6, ramp(Color("#1a1420")))
-			c(29.5, 28, 1.5, Color("#ffe060"))
-			c(34.5, 28, 1.5, Color("#ffe060"))
-			p([Vector2(28, 32), Vector2(36, 32), Vector2(32, 44)], ramp(Color("#c8c8c8")))
-			ln(Vector2(41, 38), Vector2(49, 40), Color("#3a3a3a"), 1.5)
-			r(46, 40, 7, 9, ramp(Color("#3a3a3a")))
-			glow(49.5, 44.5, 7, Color("#ffd040"), 0.2)
-			c(49.5, 44.5, 2.4, Color("#ffe070"))
+			var goldr := ramp(Color("#d4a253"))
+			var coat := ramp(Color("#42354e").lerp(el, 0.26))
+			var braids := ramp(Color("#ddc5a5"))
+			e(31, 57, 27, 5, goldr)
+			for i in 12:
+				var x := rng.randf_range(8, 53)
+				var y := 51 + absf(x - 31) * 0.21 + rng.randf_range(0, 3)
+				e(x, y, 2.3, 0.85, goldr)
+			for q in [Vector2(10, 54), Vector2(48, 55), Vector2(54, 54)]:
+				p([q + Vector2(-4, 2), q + Vector2(-2, -8), q + Vector2(2, -13), q + Vector2(4, 2)], rp)
+				ln(q + Vector2(2, -11), q + Vector2(1, -3), light[4])
+			p([Vector2(25, 31), Vector2(37, 29), Vector2(45, 52), Vector2(35, 57), Vector2(17, 53)], coat)
+			p([Vector2(28, 13), Vector2(39, 14), Vector2(44, 21), Vector2(35, 33), Vector2(19, 30)], coat)
+			ln(Vector2(21, 28), Vector2(33, 15), goldr[2], 2)
+			e(31, 26, 7, 5, ramp(Color("#21192c")))
+			geye(28.5, 26, 1.5, Color("#ffcf72"))
+			geye(35, 25, 1.6, Color("#ffcf72"))
+			p([Vector2(24, 30), Vector2(37, 28), Vector2(35, 41), Vector2(31, 37), Vector2(28, 43)], braids)
+			ln(Vector2(41, 37), Vector2(49, 35), coat[3], 3)
+			ln(Vector2(46, 35), Vector2(52, 35), goldr[2])
+			glow(49, 42, 9, Color("#ffd487"), 0.16)
+			r(45, 37, 8, 10, goldr)
+			r(47, 39, 4, 6, ramp(Color("#ffe7a4")))
+			ln(Vector2(49, 39), Vector2(49, 45), goldr[1])
+			ln(Vector2(19, 52), Vector2(26, 54), goldr[3])
 		"chort":
 			var fur2 := ramp(Color("#3a2a28"))
 			var bone := ramp(Color("#e8dcc0"))
@@ -1578,6 +1832,11 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 			eye(26.5, 20, 3.2, rp[2])
 			eye(37.5, 20, 3.2, rp[2])
 			ln(Vector2(27, 33), Vector2(37, 33), INK)
+			ln(Vector2(15, 5), Vector2(22, 14), bone[4])
+			ln(Vector2(24, 13), Vector2(20, 12), bone[1])
+			ln(Vector2(43, 13), Vector2(47, 10), bone[1])
+			p([Vector2(22, 35), Vector2(43, 35), Vector2(38, 41), Vector2(28, 41)], red)
+			jewel(Vector2(33, 39), Vector2(2.5, 2.4), Color("#a7825b"), Color("#fff0b0"))
 		"anchutka":
 			e(27, 59, 3.5, 3, dark)
 			e(37, 59, 3.5, 3, dark)
@@ -1594,6 +1853,11 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 			ln(Vector2(23, 40), Vector2(41, 40), INK, 1.5)
 			for i in 4:
 				p([Vector2(25 + i * 4, 40), Vector2(28 + i * 4, 40), Vector2(26.5 + i * 4, 43)], ramp(Color.WHITE))
+			p([Vector2(12, 44), Vector2(18, 46), Vector2(21, 51)], rp)
+			p([Vector2(52, 44), Vector2(46, 46), Vector2(43, 51)], rp)
+			jewel(Vector2(32, 24), Vector2(3, 3), el.darkened(0.18), light[4])
+			for x in [23, 41]:
+				ln(Vector2(x, 37), Vector2(x + 2, 36), light[3])
 		"perun":
 			var wing := ramp(Color("#5a5a8a"))
 			var lw := [Vector2(28, 30), Vector2(2, 8), Vector2(6, 20), Vector2(1, 26), Vector2(8, 32), Vector2(4, 40), Vector2(22, 44)]
@@ -1617,6 +1881,12 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 			ln(Vector2(14, 58), Vector2(22, 54), light[4], 1.5)
 			ln(Vector2(22, 54), Vector2(20, 60), light[4], 1.5)
 			ln(Vector2(20, 60), Vector2(30, 56), light[4], 1.5)
+			for direction: int in [-1, 1]:
+				for i in 3:
+					var root := Vector2(32 + direction * (10 + i * 5), 36 - i * 2)
+					p([root, root + Vector2(direction * 7, -8), root + Vector2(direction * 5, 2)], light)
+			jewel(Vector2(32, 38), Vector2(3.2, 4.2), Color("#c68843"), Color("#fffbbb"))
+			ln(Vector2(27, 44), Vector2(33, 47), light[4])
 		"volkolak":
 			p([Vector2(22, 50), Vector2(28, 50), Vector2(26, 58), Vector2(22, 62)], rp)
 			p([Vector2(36, 50), Vector2(42, 50), Vector2(42, 62), Vector2(38, 58)], rp)
@@ -1640,6 +1910,11 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 			p([Vector2(33.5, 31), Vector2(35, 31), Vector2(34.2, 34)], ramp(Color.WHITE))
 			geye(27, 19, 1.8, Color("#ffd040"))
 			geye(37, 19, 1.8, Color("#ffd040"))
+			for q in [Vector2(19, 25), Vector2(22, 28), Vector2(42, 27), Vector2(45, 24)]:
+				p([q, q + Vector2(0, 5), q + Vector2(4 if q.x < 32 else -4, 0)], rp)
+			ln(Vector2(23, 6), Vector2(25, 14), red[2])
+			ln(Vector2(41, 6), Vector2(39, 14), red[2])
+			p([Vector2(24, 34), Vector2(29, 34), Vector2(37, 50), Vector2(35, 50)], wood)
 		"zhizh":
 			glow(32, 34, 28, el, 0.12)
 			p([Vector2(32, 1), Vector2(41, 17), Vector2(49, 11), Vector2(51, 33), Vector2(45, 56), Vector2(19, 56), Vector2(13, 33), Vector2(15, 11), Vector2(23, 17)], rp)
@@ -1655,6 +1930,11 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 			ln(Vector2(32, 41), Vector2(37, 39), INK, 1.5)
 			for i in 6:
 				c(rng.randf_range(8, 56), rng.randf_range(2, 30), rng.randf_range(0.8, 1.6), light[4])
+			p([Vector2(17, 36), Vector2(9, 28), Vector2(11, 40), Vector2(20, 48)], rp)
+			p([Vector2(46, 37), Vector2(55, 24), Vector2(54, 40), Vector2(45, 49)], rp)
+			ln(Vector2(32, 17), Vector2(29, 26), Color("#fff2af"))
+			ln(Vector2(29, 26), Vector2(25, 25), Color("#fff2af"))
+			jewel(Vector2(31, 50), Vector2(3, 2), Color("#a83535"), Color("#ffe28d"))
 		"hapun":
 			var sack := ramp(Color("#a08a5a"))
 			e(44, 32, 13, 14, sack)
@@ -1675,6 +1955,11 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 			ln(Vector2(19, 31), Vector2(29, 31), INK, 1.5)
 			for i in 3:
 				p([Vector2(20 + i * 3, 31), Vector2(22 + i * 3, 31), Vector2(21 + i * 3, 33)], ramp(Color.WHITE))
+			p([Vector2(38, 24), Vector2(46, 20), Vector2(54, 24), Vector2(51, 35), Vector2(43, 38)], sack)
+			ln(Vector2(38, 28), Vector2(45, 37), sack[0], 2)
+			for q in [Vector2(46, 26), Vector2(48, 30), Vector2(50, 34)]:
+				ln(q, q + Vector2(3, -2), sack[4])
+			jewel(Vector2(31, 40), Vector2(3, 3), Color("#ad6b45"), Color("#ffe098"))
 		"shatan":
 			var moss3 := ramp(Color("#6e8a3a"))
 			e(32, 56, 29, 7, ramp(Color("#2e4a4a")))
@@ -1697,6 +1982,11 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 			geye(36.5, 29, 1.5, Color("#ffd040"))
 			ln(Vector2(14, 56), Vector2(22, 56), Color(1, 1, 1, 0.5))
 			ln(Vector2(42, 57), Vector2(50, 57), Color(1, 1, 1, 0.5))
+			for q in [Vector2(17, 13), Vector2(22, 17), Vector2(44, 13), Vector2(48, 9)]:
+				ln(q, q + Vector2(2, 1), moss3[3], 2)
+			p([Vector2(22, 39), Vector2(32, 46), Vector2(42, 40), Vector2(35, 48), Vector2(29, 49)], moss3)
+			ln(Vector2(27, 35), Vector2(32, 37), dark[0])
+			ln(Vector2(32, 37), Vector2(37, 35), dark[0])
 		"asilok":
 			var arm := ramp(Color("#3a3444"))
 			var metal := ramp(Color("#8a8a94"))
@@ -1717,6 +2007,11 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 			p([Vector2(25, 25), Vector2(39, 25), Vector2(35, 35), Vector2(29, 35)], ramp(Color("#2a2028")))
 			geye(28, 22, 1.5, el)
 			geye(36, 22, 1.5, el)
+			p([Vector2(10, 40), Vector2(14, 33), Vector2(19, 37), Vector2(19, 46), Vector2(13, 51), Vector2(8, 46)], arm)
+			ln(Vector2(10, 42), Vector2(14, 36), metal[3])
+			jewel(Vector2(14, 42), Vector2(3, 4), Color("#985644"), Color("#ffc276"))
+			p([Vector2(21, 36), Vector2(25, 33), Vector2(33, 38), Vector2(29, 42)], metal)
+			ln(Vector2(24, 37), Vector2(32, 40), arm[0])
 		"letun":
 			for i in 9:
 				c(4 + i * 3, 56 - i * 1.8, 4.5 - i * 0.35, Color(el, 0.3))
@@ -1733,6 +2028,10 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 			p([Vector2(56, 24), Vector2(58, 24), Vector2(57, 27)], ramp(Color.WHITE))
 			for i in 5:
 				c(rng.randf_range(4, 60), rng.randf_range(4, 60), 1, Color("#ffd060"))
+			for q in [Vector2(25, 38), Vector2(33, 33), Vector2(41, 27)]:
+				ln(q, q + Vector2(-1, -3), Color("#ffd775"))
+			p([Vector2(44, 18), Vector2(35, 12), Vector2(42, 21)], rp)
+			jewel(Vector2(57, 20), Vector2(1.7, 2.2), Color("#9b3836"), Color("#ffbd67"))
 		"podvei":
 			var snow := ramp(Color("#e0ecf8"))
 			for i in 10:
@@ -1751,6 +2050,13 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 				var q := Vector2(rng.randf_range(2, 62), rng.randf_range(2, 60))
 				ln(q - Vector2(1.5, 0), q + Vector2(1.5, 0), Color.WHITE)
 				ln(q - Vector2(0, 1.5), q + Vector2(0, 1.5), Color.WHITE)
+			var gust := Color("#6a9bc4")
+			for i in 4:
+				var y := 30.0 + i * 6
+				var x := 19.0 + i * 3
+				ln(Vector2(x, y), Vector2(46 - i * 3, y - 3), gust)
+				ln(Vector2(x + 4, y - 1), Vector2(41 - i * 2, y - 3), Color("#effcff"))
+			jewel(Vector2(32, 11), Vector2(3, 4), Color("#81b9de"), Color("#f6ffff"))
 		"loima":
 			var pale3 := ramp(Color("#e4eef4"))
 			e(32, 57, 26, 6, ramp(Color("#9ad8f0")))
@@ -1768,6 +2074,11 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 			for i in 5:
 				flower_at(24 + i * 4, 14 + absf(i - 2) * 1.2, cols[i])
 			glow(32, 40, 26, el, 0.06)
+			var glass := ramp(Color("#83c0d8"))
+			p([Vector2(20, 46), Vector2(27, 47), Vector2(32, 38), Vector2(37, 46), Vector2(44, 47), Vector2(39, 53), Vector2(25, 54)], glass)
+			ln(Vector2(24, 51), Vector2(31, 43), glass[4])
+			ln(Vector2(33, 44), Vector2(39, 52), glass[4])
+			jewel(Vector2(32, 33), Vector2(2.7, 4), Color("#519bb8"), Color("#e6feff"))
 		"ziuzia":
 			var coat := ramp(Color("#e8eef4"))
 			e(26, 62, 4, 2, ramp(Color("#f0b0a0")))
@@ -1792,6 +2103,11 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 				var q2 := Vector2(rng.randf_range(4, 60), rng.randf_range(4, 56))
 				ln(q2 - Vector2(1.5, 0), q2 + Vector2(1.5, 0), Color("#cfe8ff"))
 				ln(q2 - Vector2(0, 1.5), q2 + Vector2(0, 1.5), Color("#cfe8ff"))
+			for q in [Vector2(21, 53), Vector2(32, 55), Vector2(43, 53)]:
+				jewel(q, Vector2(2.5, 3), Color("#83a8bf"), Color("#f9ffff"))
+			ln(Vector2(30, 27), Vector2(32, 44), Color("#b9c9dd"))
+			ln(Vector2(32, 44), Vector2(36, 33), Color("#c9d8e6"))
+			jewel(Vector2(50, 9), Vector2(2.6, 5.2), Color("#79acd2"), Color("#edffff"))
 		"hohlik":
 			e(25, 59, 4, 2.5, dark)
 			e(39, 59, 4, 2.5, dark)
@@ -1811,6 +2127,11 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 			p([Vector2(39, 23), Vector2(42, 13), Vector2(36, 21)], light)
 			for i in 5:
 				p([Vector2(20 + i * 6, 55), Vector2(23 + i * 6, 55), Vector2(21.5 + i * 6, 60)], ramp(Color("#c0e8f8")))
+			for q in [Vector2(19, 41), Vector2(24, 48), Vector2(32, 50), Vector2(40, 48), Vector2(45, 41)]:
+				ln(q, q + Vector2(2, 3), Color("#7696b3"))
+			jewel(Vector2(34, 33), Vector2(2.5, 3.5), Color("#6295bd"), Color("#f4ffff"))
+			ln(Vector2(24, 20), Vector2(23, 15), Color("#fcffff"))
+			ln(Vector2(41, 18), Vector2(42, 15), Color("#fcffff"))
 		"zlyden":
 			var gray := ramp(Color("#8a8478"))
 			for k in 3:
@@ -1825,6 +2146,10 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 				p([Vector2(37 + ox, 36 + oy), Vector2(41 + ox, 31 + oy), Vector2(35 + ox, 33 + oy)], gray)
 				geye(29 + ox, 37 + oy, 1.2, el)
 				geye(33.5 + ox, 37 + oy, 1.2, el)
+			for q in [Vector2(18, 51), Vector2(35, 43), Vector2(52, 51)]:
+				jewel(q, Vector2(2, 2.5), Color("#a87349"), Color("#ffd689"))
+			ln(Vector2(23, 49), Vector2(26, 45), gray[4])
+			ln(Vector2(38, 46), Vector2(43, 47), gray[4])
 		"nachnica":
 			c(46, 14, 11, Color(1, 1, 0.85, 0.22))
 			p([Vector2(26, 24), Vector2(38, 24), Vector2(48, 50), Vector2(42, 46), Vector2(38, 58), Vector2(32, 50), Vector2(26, 58), Vector2(22, 46), Vector2(16, 50)], ramp(Color("#e8e4f0")))
@@ -1841,6 +2166,12 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 			c(34.5, 18.5, 0.8, el.lightened(0.5))
 			for i in 6:
 				c(rng.randf_range(8, 56), rng.randf_range(30, 62), rng.randf_range(2, 4), Color(el, 0.25))
+			var moon := Color("#efdda8")
+			ln(Vector2(25, 23), Vector2(22, 37), Color("#aa9dcf"))
+			ln(Vector2(39, 24), Vector2(43, 37), Color("#8e7faf"))
+			jewel(Vector2(32, 29), Vector2(2.4, 3.3), Color("#7d729d"), moon)
+			for q in [Vector2(25, 42), Vector2(34, 45), Vector2(39, 49)]:
+				c(q.x, q.y, 1.3, moon)
 		"vedmak":
 			var robe := ramp(Color("#3a2a4a"))
 			ln(Vector2(48, 9), Vector2(50, 62), wood[2], 2.0)
@@ -1860,6 +2191,11 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 			p([Vector2(28, 26), Vector2(36, 26), Vector2(32, 38)], ramp(Color("#b8b8b8")))
 			geye(29.5, 22, 1.3, el)
 			geye(34.5, 22, 1.3, el)
+			for q in [Vector2(25, 50), Vector2(32, 54), Vector2(39, 51)]:
+				jewel(q, Vector2(2.2, 3), Color("#aa93c3"), Color("#f9dc9e"))
+			p([Vector2(25, 30), Vector2(31, 37), Vector2(38, 30), Vector2(42, 33), Vector2(32, 42), Vector2(22, 33)], dark)
+			ln(Vector2(24, 32), Vector2(32, 39), light[3])
+			ln(Vector2(32, 39), Vector2(39, 33), light[3])
 		"morok":
 			for i in 12:
 				c(rng.randf_range(8, 56), rng.randf_range(12, 60), rng.randf_range(5, 10), Color(0.12, 0.08, 0.18, 0.35))
@@ -1873,57 +2209,81 @@ func folk(kind: String, el: Color, rp: Array, dark: Array, light: Array) -> bool
 			e(32, 46, 9, 4, [INK, INK, INK, INK, INK])
 			for i in 5:
 				p([Vector2(25 + i * 3.5, 43), Vector2(27.5 + i * 3.5, 43), Vector2(26.2 + i * 3.5, 46)], ramp(Color.WHITE))
+			for q in [Vector2(12, 26), Vector2(49, 20), Vector2(48, 48), Vector2(17, 51)]:
+				var smoke := Color("#a782c6", 0.58)
+				ln(q, q + Vector2(4, -3), smoke)
+				ln(q + Vector2(4, -3), q + Vector2(7, -2), smoke)
+			jewel(Vector2(32, 12), Vector2(3.1, 4), Color("#895da9"), Color("#e4c2ed"))
 		"mara":
-			for i in 16:
-				c(rng.randf_range(4, 76), rng.randf_range(30, 78), rng.randf_range(6, 13), Color(0.85, 0.85, 0.95, 0.16))
-			p([Vector2(40, 12), Vector2(60, 30), Vector2(68, 78), Vector2(56, 70), Vector2(47, 78), Vector2(40, 70), Vector2(33, 78), Vector2(24, 70), Vector2(12, 78), Vector2(20, 30)], ramp(Color("#4a4458")))
-			p([Vector2(30, 14), Vector2(50, 14), Vector2(56, 56), Vector2(46, 44), Vector2(34, 44), Vector2(24, 56)], ramp(Color("#14101a")))
-			ln(Vector2(26, 40), Vector2(8, 52), ramp(Color("#c8c4d4"))[2], 2.0)
-			ln(Vector2(54, 40), Vector2(72, 52), ramp(Color("#c8c4d4"))[2], 2.0)
-			for i in 4:
-				ln(Vector2(8, 52), Vector2(2 + i * 2.5, 58), Color("#d8d4e0"))
-				ln(Vector2(72, 52), Vector2(70 + i * 2.5, 58), Color("#d8d4e0"))
-			e(40, 28, 8, 10, ramp(Color("#d8d4e0")))
-			e(36.5, 27, 2.2, 3, [INK, INK, INK, INK, INK])
-			e(43.5, 27, 2.2, 3, [INK, INK, INK, INK, INK])
-			c(36.5, 27.5, 1, Color("#c080ff"))
-			c(43.5, 27.5, 1, Color("#c080ff"))
-			ln(Vector2(37, 34), Vector2(43, 34), Color("#4a3a5a"))
-			for i in 5:
-				ln(Vector2(32 + i * 4, 18), Vector2(29 + i * 5.5, 5 + absf(i - 2) * 2), Color("#2a2030"), 1.5)
-			for i in 10:
-				c(rng.randf_range(10, 70), rng.randf_range(60, 78), rng.randf_range(4, 8), Color(0.9, 0.9, 1.0, 0.22))
+			var night := ramp(Color("#211d36"))
+			var veil := ramp(Color("#514d77").lerp(el, 0.35))
+			var mist := ramp(Color("#7d92ac"))
+			var bone := ramp(Color("#e2dfd0"))
+			c(43, 22, 17, Color("#9fc1c9", 0.25))
+			c(43, 22, 14.5, Color("#151627", 0.75))
+			p([Vector2(39, 17), Vector2(63, 23), Vector2(71, 34), Vector2(62, 33), Vector2(56, 46),
+				Vector2(77, 67), Vector2(65, 69), Vector2(52, 60), Vector2(56, 73), Vector2(40, 69),
+				Vector2(29, 77), Vector2(20, 64), Vector2(6, 73), Vector2(14, 59), Vector2(25, 43),
+				Vector2(21, 34), Vector2(6, 43), Vector2(11, 30), Vector2(18, 20)], veil)
+			p([Vector2(34, 21), Vector2(49, 22), Vector2(55, 34), Vector2(47, 45), Vector2(53, 62),
+				Vector2(41, 57), Vector2(30, 66), Vector2(33, 48), Vector2(25, 34)], night)
+			for ribbon in [
+				[Vector2(7, 59), Vector2(23, 54), Vector2(26, 46), Vector2(34, 50), Vector2(27, 61), Vector2(12, 65)],
+				[Vector2(51, 48), Vector2(63, 44), Vector2(75, 45), Vector2(71, 48), Vector2(61, 50), Vector2(69, 58)],
+				[Vector2(12, 74), Vector2(27, 67), Vector2(34, 69), Vector2(47, 63), Vector2(61, 64), Vector2(67, 68), Vector2(47, 69), Vector2(32, 75)],
+			]:
+				p(ribbon, mist)
+			p([Vector2(28, 27), Vector2(25, 13), Vector2(19, 7), Vector2(29, 10), Vector2(34, 21)], veil)
+			p([Vector2(46, 23), Vector2(52, 12), Vector2(62, 8), Vector2(58, 15), Vector2(53, 29)], veil)
+			p([Vector2(32, 27), Vector2(42, 22), Vector2(50, 30), Vector2(47, 41), Vector2(40, 47),
+				Vector2(33, 40), Vector2(29, 34)], bone)
+			p([Vector2(32, 34), Vector2(38, 35), Vector2(37, 38), Vector2(33, 37)], night)
+			p([Vector2(42, 35), Vector2(48, 32), Vector2(46, 37), Vector2(43, 38)], night)
+			geye(35, 36, 1.3, Color("#bcf7e0"))
+			geye(45, 35, 1.3, Color("#bcf7e0"))
+			jewel(Vector2(41, 29), Vector2(2, 3), Color("#6d598c"), bone[4])
+			ln(Vector2(39, 42), Vector2(43, 41), veil[1])
+			for q in [Vector2(13, 47), Vector2(58, 39), Vector2(68, 61), Vector2(19, 68)]:
+				c(q.x, q.y, 1.25, Color("#b5ddd6"))
 		"cmok":
-			var scale := ramp(Color("#a8401a"))
-			var memb := ramp(Color("#6a2210"))
-			var lw2 := [Vector2(30, 36), Vector2(2, 6), Vector2(10, 22), Vector2(1, 28), Vector2(12, 36), Vector2(3, 46), Vector2(26, 50)]
-			p(lw2, memb)
-			p(mirror_poly(lw2, 80.0), memb)
-			ln(Vector2(30, 36), Vector2(2, 6), scale[3], 1.5)
-			ln(Vector2(50, 36), Vector2(78, 6), scale[3], 1.5)
-			for i in 12:
-				var tt := i / 11.0
-				e(62 - 50 * tt, 74 - 4 * sin(tt * PI), 7 - 5 * tt, 6 - 4 * tt, scale)
-			e(40, 62, 22, 12, scale)
-			e(40, 65, 13, 6, ramp(Color("#e8b050")))
+			var scales := ramp(Color("#8d3942").lerp(el, 0.20))
+			var wing := ramp(Color("#65314a"))
+			var bone := ramp(Color("#f4cd8a"))
+			var coal := ramp(Color("#37253a"))
+			p([Vector2(48, 41), Vector2(53, 24), Vector2(74, 4), Vector2(71, 18), Vector2(77, 23),
+				Vector2(71, 28), Vector2(75, 36), Vector2(65, 36), Vector2(63, 48)], wing)
+			p([Vector2(44, 44), Vector2(26, 45), Vector2(19, 35), Vector2(9, 37), Vector2(13, 27),
+				Vector2(4, 23), Vector2(12, 18), Vector2(7, 7), Vector2(31, 19)], wing)
+			p([Vector2(10, 9), Vector2(32, 24), Vector2(40, 42), Vector2(29, 33), Vector2(21, 34), Vector2(25, 24)], scales)
+			p([Vector2(72, 7), Vector2(57, 25), Vector2(52, 42), Vector2(62, 32), Vector2(68, 34), Vector2(64, 24)], scales)
+			for q in [Vector2(11, 22), Vector2(15, 32), Vector2(70, 24), Vector2(70, 34)]:
+				var wing_joint := Vector2(39 if q.x < 40 else 52, 42)
+				ln(q, wing_joint, wing[4])
+			p([Vector2(50, 50), Vector2(66, 54), Vector2(74, 63), Vector2(72, 72), Vector2(58, 77), Vector2(38, 77),
+				Vector2(26, 72), Vector2(12, 76), Vector2(3, 69), Vector2(9, 66), Vector2(7, 56),
+				Vector2(15, 60), Vector2(18, 69), Vector2(31, 68), Vector2(46, 71), Vector2(61, 69), Vector2(64, 64), Vector2(56, 60)], scales)
+			p([Vector2(35, 35), Vector2(52, 29), Vector2(54, 42), Vector2(54, 49), Vector2(65, 57), Vector2(61, 66),
+				Vector2(46, 70), Vector2(31, 66), Vector2(29, 57), Vector2(39, 48)], scales)
+			p([Vector2(44, 37), Vector2(51, 39), Vector2(50, 51), Vector2(54, 58), Vector2(48, 66), Vector2(36, 64), Vector2(39, 56)], bone)
 			for i in 4:
-				ln(Vector2(30 + i * 7, 61), Vector2(30 + i * 7, 70), Color("#a87030"))
-			e(40, 42, 9, 14, scale)
-			for i in 5:
-				p([Vector2(36, 30 + i * 6), Vector2(40, 26 + i * 6), Vector2(44, 30 + i * 6)], ramp(Color("#f0c060")))
-			e(40, 22, 13, 10, scale)
-			e(40, 31, 9, 6, scale)
-			p([Vector2(30, 16), Vector2(18, 2), Vector2(34, 12)], ramp(Color("#f0e0c0")))
-			p([Vector2(50, 16), Vector2(62, 2), Vector2(46, 12)], ramp(Color("#f0e0c0")))
-			geye(34, 20, 2.6, Color("#ffe040"))
-			geye(46, 20, 2.6, Color("#ffe040"))
-			ln(Vector2(34, 18), Vector2(34, 22), INK)
-			ln(Vector2(46, 18), Vector2(46, 22), INK)
-			for i in 4:
-				p([Vector2(34 + i * 4, 35), Vector2(36 + i * 4, 35), Vector2(35 + i * 4, 38)], ramp(Color.WHITE))
-			p([Vector2(36, 37), Vector2(44, 37), Vector2(46, 48), Vector2(40, 54), Vector2(34, 48)], ramp(Color("#ffb030")))
-			for i in 10:
-				c(rng.randf_range(4, 76), rng.randf_range(4, 70), rng.randf_range(0.8, 1.6), Color("#ffc040"))
+				ln(Vector2(42 - i, 45 + i * 5), Vector2(50 - i, 46 + i * 5), bone[1])
+			p([Vector2(29, 58), Vector2(35, 60), Vector2(33, 66), Vector2(25, 69), Vector2(21, 66)], coal)
+			p([Vector2(55, 60), Vector2(61, 63), Vector2(58, 69), Vector2(49, 71), Vector2(48, 68)], coal)
+			for q in [Vector2(23, 66), Vector2(27, 67), Vector2(49, 68), Vector2(53, 69)]:
+				c(q.x, q.y, 1.3, bone[3])
+			p([Vector2(38, 24), Vector2(30, 12), Vector2(33, 7), Vector2(38, 15), Vector2(47, 21)], bone)
+			p([Vector2(48, 25), Vector2(55, 14), Vector2(58, 7), Vector2(61, 12), Vector2(57, 26)], bone)
+			p([Vector2(54, 23), Vector2(49, 36), Vector2(39, 43), Vector2(24, 42), Vector2(19, 36), Vector2(27, 34),
+				Vector2(35, 25), Vector2(42, 19)], scales)
+			p([Vector2(21, 38), Vector2(39, 36), Vector2(43, 38), Vector2(37, 43), Vector2(24, 43)], coal)
+			for i in 3:
+				p([Vector2(25 + i * 4, 38), Vector2(28 + i * 4, 38), Vector2(27 + i * 4, 41)], bone)
+			geye(39, 29, 2.3, Color("#ffd571"))
+			ln(Vector2(35, 26), Vector2(43, 25), coal[1], 2)
+			c(25, 36, 1.15, coal[0])
+			for i in 7:
+				var q := Vector2(rng.randf_range(4, 21), rng.randf_range(25, 48))
+				c(q.x, q.y, rng.randf_range(0.75, 1.4), Color("#ffb762"))
 		_:
 			return false
 	return true
@@ -2168,12 +2528,13 @@ func portrait(expr: String, col: Dictionary) -> ImageTexture:
 	var iris := hair.lightened(0.15).lerp(Color("#3a7ad0"), 0.35)
 	# волосы сзади
 	fell(48, 40, 31, 30, h_sh)
-	fpoly([Vector2(18, 44), Vector2(10, 70), Vector2(26, 58)], h_sh)
-	fpoly([Vector2(78, 44), Vector2(86, 70), Vector2(70, 58)], h_sh)
+	fpoly([Vector2(19, 39), Vector2(15, 59), Vector2(21, 65), Vector2(28, 54)], h_sh)
+	fpoly([Vector2(76, 36), Vector2(83, 54), Vector2(76, 64), Vector2(69, 54)], h_sh)
 	# плечи и одежда
 	fpoly([Vector2(8, 96), Vector2(18, 80), Vector2(36, 74), Vector2(60, 74), Vector2(78, 80), Vector2(88, 96)], shirt)
 	fpoly([Vector2(8, 96), Vector2(18, 80), Vector2(30, 76), Vector2(26, 96)], shirt.darkened(0.25))
-	fpoly([Vector2(38, 74), Vector2(48, 86), Vector2(58, 74)], shirt.lightened(0.25))
+	fpoly([Vector2(24, 78), Vector2(29, 76), Vector2(44, 96), Vector2(35, 96)], Color("#6a3e34"))
+	ln(Vector2(28, 79), Vector2(39, 95), Color("#b17a50"))
 	# шея
 	fpoly([Vector2(41, 62), Vector2(55, 62), Vector2(56, 78), Vector2(48, 84), Vector2(40, 78)], skin)
 	fpoly([Vector2(41, 62), Vector2(55, 62), Vector2(55, 70), Vector2(41, 72)], sk_sh)
@@ -2186,18 +2547,14 @@ func portrait(expr: String, col: Dictionary) -> ImageTexture:
 	fpoly([Vector2(28, 32), Vector2(68, 32), Vector2(69, 52), Vector2(62, 64), Vector2(51, 72), Vector2(45, 72), Vector2(34, 64), Vector2(27, 52)], skin)
 	fpoly([Vector2(28, 32), Vector2(68, 32), Vector2(68, 42), Vector2(28, 44)], sk_sh)
 	# чёлка
-	var bangs := [Vector2(20, 40), Vector2(24, 18), Vector2(40, 10), Vector2(60, 10), Vector2(74, 18), Vector2(77, 42),
-		Vector2(70, 34), Vector2(66, 44), Vector2(60, 30), Vector2(54, 41), Vector2(48, 28), Vector2(42, 42), Vector2(36, 30), Vector2(30, 45), Vector2(27, 34)]
+	var bangs := [Vector2(20, 42), Vector2(22, 25), Vector2(33, 14), Vector2(52, 7), Vector2(48, 13),
+		Vector2(62, 10), Vector2(72, 17), Vector2(78, 27), Vector2(74, 45), Vector2(68, 34),
+		Vector2(63, 39), Vector2(59, 27), Vector2(52, 35), Vector2(45, 37), Vector2(46, 31),
+		Vector2(35, 39), Vector2(27, 47), Vector2(28, 37)]
 	fpoly(bangs, hair)
-	fpoly([Vector2(20, 40), Vector2(24, 18), Vector2(32, 14), Vector2(28, 30), Vector2(27, 34)], h_sh)
-	# прядь-«антенна»
-	fpoly([Vector2(46, 11), Vector2(52, 0), Vector2(55, 12)], hair)
-	# блик на волосах
-	for x in range(30, 66):
-		var yy := 18.0 + pow((x - 48) / 18.0, 2.0) * 5.0
-		if (x / 3) % 3 != 2:
-			px(x, int(yy), h_hi)
-			px(x, int(yy) + 1, h_hi)
+	fpoly([Vector2(20, 42), Vector2(22, 25), Vector2(34, 17), Vector2(30, 27), Vector2(27, 35)], h_sh)
+	fpoly([Vector2(29, 30), Vector2(34, 22), Vector2(55, 15), Vector2(47, 21), Vector2(38, 24)], h_hi)
+	fpoly([Vector2(51, 24), Vector2(57, 17), Vector2(64, 16), Vector2(69, 22), Vector2(63, 20)], h_hi)
 	# лицо по эмоции
 	var ly := 50.0
 	match expr:
@@ -2256,5 +2613,13 @@ func portrait(expr: String, col: Dictionary) -> ImageTexture:
 	# нос
 	px(49, 56, sk_sh.darkened(0.2))
 	px(49, 57, sk_sh.darkened(0.2))
+	for point in [Vector2i(32, 56), Vector2i(34, 58), Vector2i(37, 57), Vector2i(59, 57), Vector2i(62, 55)]:
+		px(point.x, point.y, sk_sh.darkened(0.12))
+	fpoly([Vector2(36, 73), Vector2(47, 77), Vector2(61, 72), Vector2(64, 79), Vector2(52, 89), Vector2(43, 87), Vector2(34, 80)], HERO_LINEN)
+	fpoly([Vector2(47, 82), Vector2(55, 82), Vector2(62, 96), Vector2(49, 96), Vector2(51, 90)], HERO_LINEN.darkened(0.14))
+	ln(Vector2(38, 79), Vector2(46, 84), HERO_STITCH, 2)
+	ln(Vector2(55, 90), Vector2(58, 95), HERO_STITCH, 2)
+	fell(55, 83, 3.2, 3.2, Color("#874e36"))
+	fell(54.5, 82.5, 2, 2, Color("#f0b858"))
 	outline()
 	return tex()

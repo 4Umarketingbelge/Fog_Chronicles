@@ -9,6 +9,8 @@
 | --- | --- |
 | ![Герой в пошаговом бою](docs/screenshots/battle.png) | ![Грядки на участке мастера](docs/screenshots/farm.png) |
 
+[Галерея 31 существа из бестиария](docs/screenshots/bestiary.png)
+
 ## Запуск
 
 1. Склонируй репозиторий или скачай его через **Code → Download ZIP** и распакуй.
