@@ -1,0 +1,4975 @@
+{
+ "name": "Pocket Battle VFX",
+ "license": "CC0-1.0",
+ "count": 91,
+ "fps": 30,
+ "elements": [
+  "bug",
+  "dark",
+  "dragon",
+  "electric",
+  "fairy",
+  "fighting",
+  "fire",
+  "flying",
+  "ghost",
+  "grass",
+  "ground",
+  "ice",
+  "normal",
+  "poison",
+  "psychic",
+  "rock",
+  "steel",
+  "water"
+ ],
+ "effects": [
+  {
+   "id": "normal-star-volley",
+   "name": "Swift",
+   "element": "normal",
+   "kind": "projectile",
+   "frameW": 96,
+   "frameH": 48,
+   "frames": 24,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    80,
+    24
+   ],
+   "layer": "front",
+   "notes": "Five five-pointed stars in a loose spread, each spinning at its own rate, tiny sparkle trails.",
+   "ground": 38,
+   "material": "emissive",
+   "palette": [
+    "#32303d",
+    "#686476",
+    "#a4a1b1",
+    "#dcd9d0",
+    "#f5f3ec",
+    "#ffffff"
+   ],
+   "refs": [
+    "RC-03",
+    "RC-07",
+    "RC-11"
+   ],
+   "sheet": {
+    "image": "fx/normal-star-volley.png",
+    "columns": 10,
+    "rows": 3,
+    "width": 960,
+    "height": 144
+   },
+   "light": {
+    "image": "fx/normal-star-volley.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 3
+   },
+   "gif": "fx/normal-star-volley.gif",
+   "durationMs": 800,
+   "peakFrame": 7,
+   "moves": [
+    "Swift"
+   ]
+  },
+  {
+   "id": "normal-impact-burst",
+   "name": "Body Slam",
+   "element": "normal",
+   "kind": "impact",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 40,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    64
+   ],
+   "layer": "front",
+   "notes": "Downward speed lines, a big squashed comic impact star, impact lines, dust billows thrown out both sides.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#32303d",
+    "#686476",
+    "#a4a1b1",
+    "#dcd9d0",
+    "#f5f3ec",
+    "#ffffff"
+   ],
+   "refs": [
+    "DA-06",
+    "OG-01",
+    "OG-09"
+   ],
+   "sheet": {
+    "image": "fx/normal-impact-burst.png",
+    "columns": 8,
+    "rows": 5,
+    "width": 1024,
+    "height": 480
+   },
+   "light": {
+    "image": "fx/normal-impact-burst.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 5
+   },
+   "gif": "fx/normal-impact-burst.gif",
+   "durationMs": 1333,
+   "peakFrame": 5,
+   "battle": {
+    "hitFrame": 4,
+    "hitStopMs": 80,
+    "shakePx": 3
+   },
+   "moves": [
+    "Body Slam",
+    "Take Down"
+   ],
+   "contact": {
+    "windupFrames": 4,
+    "dashFrames": 7,
+    "returnFrames": 9,
+    "arcPx": 24,
+    "contactFrame": 4
+   }
+  },
+  {
+   "id": "normal-shock-ring",
+   "name": "Shock Ring",
+   "element": "normal",
+   "kind": "area",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 30,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    86
+   ],
+   "layer": "ground",
+   "notes": "Two broken, uneven shock rings on the floor kicking up dust (a ring by design).",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#32303d",
+    "#686476",
+    "#a4a1b1",
+    "#dcd9d0",
+    "#f5f3ec",
+    "#ffffff"
+   ],
+   "refs": [
+    "BS-10",
+    "DA-13"
+   ],
+   "sheet": {
+    "image": "fx/normal-shock-ring.png",
+    "columns": 8,
+    "rows": 4,
+    "width": 1024,
+    "height": 384
+   },
+   "light": {
+    "image": "fx/normal-shock-ring.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 4
+   },
+   "gif": "fx/normal-shock-ring.gif",
+   "durationMs": 1000,
+   "peakFrame": 11,
+   "moves": [
+    "Screech",
+    "Supersonic",
+    "Sonic Boom"
+   ]
+  },
+  {
+   "id": "fire-fireball",
+   "name": "Fire Ball",
+   "element": "fire",
+   "kind": "projectile",
+   "frameW": 96,
+   "frameH": 48,
+   "frames": 24,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    80,
+    24
+   ],
+   "layer": "front",
+   "notes": "Flame-bodied fireball: hot core, tongues streaming back, embers and smoke shed. Ember-size variant: fire-embers.",
+   "ground": 38,
+   "material": "emissive",
+   "palette": [
+    "#4a0921",
+    "#a80920",
+    "#e8461c",
+    "#ffa72e",
+    "#ffef5c",
+    "#fffac9"
+   ],
+   "refs": [
+    "BS-11",
+    "NG-01"
+   ],
+   "sheet": {
+    "image": "fx/fire-fireball.png",
+    "columns": 10,
+    "rows": 3,
+    "width": 960,
+    "height": 144
+   },
+   "light": {
+    "image": "fx/fire-fireball.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 3
+   },
+   "gif": "fx/fire-fireball.gif",
+   "durationMs": 800,
+   "peakFrame": 15,
+   "moves": [
+    "Fire Blast (thrown)",
+    "Ember"
+   ]
+  },
+  {
+   "id": "fire-embers",
+   "name": "Embers",
+   "element": "fire",
+   "kind": "projectile",
+   "frameW": 96,
+   "frameH": 48,
+   "frames": 24,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    80,
+    24
+   ],
+   "layer": "front",
+   "notes": "Ember: four small separate fireballs with short flickering tails, low formation.",
+   "ground": 38,
+   "material": "emissive",
+   "palette": [
+    "#4a0921",
+    "#a80920",
+    "#e8461c",
+    "#ffa72e",
+    "#ffef5c",
+    "#fffac9"
+   ],
+   "refs": [
+    "BS-11",
+    "NG-01"
+   ],
+   "sheet": {
+    "image": "fx/fire-embers.png",
+    "columns": 10,
+    "rows": 3,
+    "width": 960,
+    "height": 144
+   },
+   "light": {
+    "image": "fx/fire-embers.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 3
+   },
+   "gif": "fx/fire-embers.gif",
+   "durationMs": 800,
+   "peakFrame": 0,
+   "moves": [
+    "Ember"
+   ]
+  },
+  {
+   "id": "fire-flamethrower",
+   "name": "Flamethrower",
+   "element": "fire",
+   "kind": "beam",
+   "frameW": 192,
+   "frameH": 64,
+   "frames": 45,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    10,
+    32
+   ],
+   "layer": "front",
+   "notes": "Wedge-shaped jet: narrow at the mouth, wide at the target, wavy edges, yellow-white core line; engulfs the target.",
+   "ground": 54,
+   "material": "emissive",
+   "palette": [
+    "#4a0921",
+    "#a80920",
+    "#e8461c",
+    "#ffa72e",
+    "#ffef5c",
+    "#fffac9"
+   ],
+   "refs": [
+    "RB-09",
+    "BS-11",
+    "NG-01"
+   ],
+   "sheet": {
+    "image": "fx/fire-flamethrower.png",
+    "columns": 5,
+    "rows": 9,
+    "width": 960,
+    "height": 576
+   },
+   "light": {
+    "image": "fx/fire-flamethrower.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 5,
+    "rows": 9
+   },
+   "gif": "fx/fire-flamethrower.gif",
+   "durationMs": 1500,
+   "peakFrame": 23,
+   "battle": {
+    "hitFrame": 7,
+    "hitStopMs": 40,
+    "shakePx": 1
+   },
+   "moves": [
+    "Flamethrower"
+   ]
+  },
+  {
+   "id": "fire-burst",
+   "name": "Fire Blast",
+   "element": "fire",
+   "kind": "impact",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 36,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    64
+   ],
+   "layer": "front",
+   "notes": "Five-armed star of flame bursts from a white-hot core, flash, then flickers down shedding embers and smoke.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#4a0921",
+    "#a80920",
+    "#e8461c",
+    "#ffa72e",
+    "#ffef5c",
+    "#fffac9"
+   ],
+   "refs": [
+    "NG-02",
+    "LG-01",
+    "OG-03"
+   ],
+   "sheet": {
+    "image": "fx/fire-burst.png",
+    "columns": 8,
+    "rows": 5,
+    "width": 1024,
+    "height": 480
+   },
+   "light": {
+    "image": "fx/fire-burst.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 5
+   },
+   "gif": "fx/fire-burst.gif",
+   "durationMs": 1200,
+   "peakFrame": 5,
+   "battle": {
+    "hitFrame": 0,
+    "hitStopMs": 80,
+    "shakePx": 3
+   },
+   "moves": [
+    "Fire Blast"
+   ]
+  },
+  {
+   "id": "fire-pillar",
+   "name": "Fire Spin",
+   "element": "fire",
+   "kind": "area",
+   "frameW": 96,
+   "frameH": 96,
+   "frames": 30,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    48,
+    86
+   ],
+   "layer": "front",
+   "notes": "Flame tongues circle the target on a tilted ellipse and rise, front half over the body (trap loop).",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#4a0921",
+    "#a80920",
+    "#e8461c",
+    "#ffa72e",
+    "#ffef5c",
+    "#fffac9"
+   ],
+   "refs": [
+    "RC-16",
+    "DA-01",
+    "DA-02"
+   ],
+   "sheet": {
+    "image": "fx/fire-pillar.png",
+    "columns": 10,
+    "rows": 3,
+    "width": 960,
+    "height": 288
+   },
+   "light": {
+    "image": "fx/fire-pillar.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 3
+   },
+   "gif": "fx/fire-pillar.gif",
+   "durationMs": 1000,
+   "peakFrame": 3,
+   "moves": [
+    "Fire Spin"
+   ]
+  },
+  {
+   "id": "fire-aura",
+   "name": "Flame Wheel",
+   "element": "fire",
+   "kind": "rush",
+   "frameW": 176,
+   "frameH": 80,
+   "frames": 32,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    136,
+    72
+   ],
+   "layer": "front",
+   "notes": "Flame Wheel: a wheel of fire forms around the caster, which charges into the target leaving a fire trail, then bursts into flame with embers. Caster-attached: move the caster by rush.dashPx.",
+   "ground": 72,
+   "material": "emissive",
+   "palette": [
+    "#4a0921",
+    "#a80920",
+    "#e8461c",
+    "#ffa72e",
+    "#ffef5c",
+    "#fffac9"
+   ],
+   "refs": [
+    "RC-16",
+    "DA-01",
+    "DA-02"
+   ],
+   "sheet": {
+    "image": "fx/fire-aura.png",
+    "columns": 5,
+    "rows": 7,
+    "width": 880,
+    "height": 560
+   },
+   "light": {
+    "image": "fx/fire-aura.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 5,
+    "rows": 7
+   },
+   "gif": "fx/fire-aura.gif",
+   "durationMs": 1067,
+   "peakFrame": 15,
+   "battle": {
+    "hitFrame": 15,
+    "hitStopMs": 60,
+    "shakePx": 2
+   },
+   "moves": [
+    "Flame Wheel"
+   ],
+   "rush": {
+    "windupFrames": 10,
+    "dashFrames": 6,
+    "contactFrame": 15,
+    "dashPx": 120,
+    "returnFrames": 8
+   }
+  },
+  {
+   "id": "water-jet",
+   "name": "Water Jet",
+   "element": "water",
+   "kind": "rush",
+   "frameW": 176,
+   "frameH": 80,
+   "frames": 26,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    136,
+    72
+   ],
+   "layer": "front",
+   "notes": "Aqua Jet: the caster wraps itself in water and lunges at the target - 4-frame wind-up, dash with a water stream and droplets behind it, splash and spray fan on contact. Caster-attached: move the caster by rush.dashPx.",
+   "ground": 72,
+   "material": "material",
+   "palette": [
+    "#0c065c",
+    "#0c25b8",
+    "#3488e6",
+    "#6cd6fc",
+    "#b6fcff",
+    "#ffffff"
+   ],
+   "refs": [],
+   "sheet": {
+    "image": "fx/water-jet.png",
+    "columns": 5,
+    "rows": 6,
+    "width": 880,
+    "height": 480
+   },
+   "light": {
+    "image": "fx/water-jet.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 5,
+    "rows": 6
+   },
+   "gif": "fx/water-jet.gif",
+   "durationMs": 867,
+   "peakFrame": 9,
+   "battle": {
+    "hitFrame": 9,
+    "hitStopMs": 50,
+    "shakePx": 2
+   },
+   "moves": [
+    "Aqua Jet"
+   ],
+   "rush": {
+    "windupFrames": 4,
+    "dashFrames": 6,
+    "contactFrame": 9,
+    "dashPx": 120,
+    "returnFrames": 8
+   }
+  },
+  {
+   "id": "water-hydro-cannon",
+   "name": "Hydro Cannon",
+   "element": "water",
+   "kind": "beam",
+   "frameW": 192,
+   "frameH": 64,
+   "frames": 40,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    10,
+    32
+   ],
+   "layer": "front",
+   "notes": "Hydro Pump: pressure build, then a thick translucent stream (8-14 px) with foam running along the top, droplets peeling off, splash crown and water running down at the target; breaks into falling drops.",
+   "ground": 54,
+   "material": "material",
+   "palette": [
+    "#0c065c",
+    "#0c25b8",
+    "#3488e6",
+    "#6cd6fc",
+    "#b6fcff",
+    "#ffffff"
+   ],
+   "refs": [
+    "RB-11",
+    "RC-12"
+   ],
+   "sheet": {
+    "image": "fx/water-hydro-cannon.png",
+    "columns": 5,
+    "rows": 8,
+    "width": 960,
+    "height": 512
+   },
+   "light": {
+    "image": "fx/water-hydro-cannon.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 5,
+    "rows": 8
+   },
+   "gif": "fx/water-hydro-cannon.gif",
+   "durationMs": 1333,
+   "peakFrame": 30,
+   "battle": {
+    "hitFrame": 13,
+    "hitStopMs": 40,
+    "shakePx": 1
+   },
+   "moves": [
+    "Hydro Pump",
+    "Hydro Cannon"
+   ]
+  },
+  {
+   "id": "water-gun",
+   "name": "Water Gun",
+   "element": "water",
+   "kind": "beam",
+   "frameW": 192,
+   "frameH": 64,
+   "frames": 24,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    10,
+    32
+   ],
+   "layer": "front",
+   "notes": "The small water move: a narrow dotted stream of drops, specks shed off, quick, small splash at the end.",
+   "ground": 54,
+   "material": "material",
+   "palette": [
+    "#0c065c",
+    "#0c25b8",
+    "#3488e6",
+    "#6cd6fc",
+    "#b6fcff",
+    "#ffffff"
+   ],
+   "refs": [
+    "RB-11",
+    "RC-12"
+   ],
+   "sheet": {
+    "image": "fx/water-gun.png",
+    "columns": 5,
+    "rows": 5,
+    "width": 960,
+    "height": 320
+   },
+   "light": {
+    "image": "fx/water-gun.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 5,
+    "rows": 5
+   },
+   "gif": "fx/water-gun.gif",
+   "durationMs": 800,
+   "peakFrame": 16,
+   "battle": {
+    "hitFrame": 7,
+    "hitStopMs": 30
+   },
+   "moves": [
+    "Water Gun"
+   ]
+  },
+  {
+   "id": "water-bubble-shot",
+   "name": "Bubble Shot",
+   "element": "water",
+   "kind": "projectile",
+   "frameW": 96,
+   "frameH": 48,
+   "frames": 24,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    80,
+    24
+   ],
+   "layer": "front",
+   "notes": "Cluster of 7 bubbles (3-10 px) wobbling forward at different rates, small ones trailing. Pair with Bubble Pop.",
+   "ground": 38,
+   "material": "material",
+   "palette": [
+    "#0c065c",
+    "#0c25b8",
+    "#3488e6",
+    "#6cd6fc",
+    "#b6fcff",
+    "#ffffff"
+   ],
+   "refs": [
+    "RB-12",
+    "RC-12",
+    "RB-11"
+   ],
+   "sheet": {
+    "image": "fx/water-bubble-shot.png",
+    "columns": 10,
+    "rows": 3,
+    "width": 960,
+    "height": 144
+   },
+   "light": {
+    "image": "fx/water-bubble-shot.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 3
+   },
+   "gif": "fx/water-bubble-shot.gif",
+   "durationMs": 800,
+   "peakFrame": 14,
+   "moves": [
+    "Bubble",
+    "Bubble Beam"
+   ]
+  },
+  {
+   "id": "water-bubble-pop",
+   "name": "Bubble Pop",
+   "element": "water",
+   "kind": "impact",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 30,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    64
+   ],
+   "layer": "front",
+   "notes": "Bubbles arrive and pop one after another: broken ring flash, 3-5 falling droplets each.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#0c065c",
+    "#0c25b8",
+    "#3488e6",
+    "#6cd6fc",
+    "#b6fcff",
+    "#ffffff"
+   ],
+   "refs": [
+    "RC-12",
+    "RB-11",
+    "RB-12"
+   ],
+   "sheet": {
+    "image": "fx/water-bubble-pop.png",
+    "columns": 8,
+    "rows": 4,
+    "width": 1024,
+    "height": 384
+   },
+   "light": {
+    "image": "fx/water-bubble-pop.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 4
+   },
+   "gif": "fx/water-bubble-pop.gif",
+   "durationMs": 1000,
+   "peakFrame": 0,
+   "battle": {
+    "hitFrame": 2,
+    "hitStopMs": 30
+   },
+   "moves": [
+    "Bubble (hit)",
+    "Bubble Beam (hit)"
+   ]
+  },
+  {
+   "id": "water-splash",
+   "name": "Surf Wave",
+   "element": "water",
+   "kind": "impact",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 45,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    64
+   ],
+   "layer": "front",
+   "notes": "A wave arrives (curved crest, white foam, dark-to-light body), then crashes over the target in foam and spray, leaving a puddle.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#0c065c",
+    "#0c25b8",
+    "#3488e6",
+    "#6cd6fc",
+    "#b6fcff",
+    "#ffffff"
+   ],
+   "refs": [
+    "RC-12",
+    "RB-11",
+    "RB-12"
+   ],
+   "sheet": {
+    "image": "fx/water-splash.png",
+    "columns": 8,
+    "rows": 6,
+    "width": 1024,
+    "height": 576
+   },
+   "light": {
+    "image": "fx/water-splash.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 6
+   },
+   "gif": "fx/water-splash.gif",
+   "durationMs": 1500,
+   "peakFrame": 10,
+   "battle": {
+    "hitFrame": 13,
+    "hitStopMs": 50,
+    "shakePx": 2
+   },
+   "moves": [
+    "Surf"
+   ]
+  },
+  {
+   "id": "water-whirlpool",
+   "name": "Whirlpool",
+   "element": "water",
+   "kind": "area",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 30,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    64,
+    86
+   ],
+   "layer": "front",
+   "notes": "Water vortex on the floor around the target: translucent spiral arms with foam crests, churning rim wall, flung drops.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#0c065c",
+    "#0c25b8",
+    "#3488e6",
+    "#6cd6fc",
+    "#b6fcff",
+    "#ffffff"
+   ],
+   "refs": [
+    "RC-12",
+    "RB-12",
+    "BS-09"
+   ],
+   "sheet": {
+    "image": "fx/water-whirlpool.png",
+    "columns": 8,
+    "rows": 4,
+    "width": 1024,
+    "height": 384
+   },
+   "light": {
+    "image": "fx/water-whirlpool.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 4
+   },
+   "gif": "fx/water-whirlpool.gif",
+   "durationMs": 1000,
+   "peakFrame": 17,
+   "moves": [
+    "Whirlpool"
+   ]
+  },
+  {
+   "id": "grass-leaf-volley",
+   "name": "Razor Leaf",
+   "element": "grass",
+   "kind": "projectile",
+   "frameW": 96,
+   "frameH": 48,
+   "frames": 24,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    80,
+    24
+   ],
+   "layer": "front",
+   "notes": "Five leaf shapes (centre vein, lit side, dark edge) in a staggered arc, each tumbling flat-to-edge.",
+   "ground": 38,
+   "material": "material",
+   "palette": [
+    "#0d382b",
+    "#1a703a",
+    "#3ea83a",
+    "#95d54b",
+    "#e8f27a",
+    "#fffbd8"
+   ],
+   "refs": [
+    "RC-04",
+    "RB-07",
+    "SG-01"
+   ],
+   "sheet": {
+    "image": "fx/grass-leaf-volley.png",
+    "columns": 10,
+    "rows": 3,
+    "width": 960,
+    "height": 144
+   },
+   "light": {
+    "image": "fx/grass-leaf-volley.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 3
+   },
+   "gif": "fx/grass-leaf-volley.gif",
+   "durationMs": 800,
+   "peakFrame": 0,
+   "moves": [
+    "Razor Leaf"
+   ]
+  },
+  {
+   "id": "grass-petal-burst",
+   "name": "Petal Dance",
+   "element": "grass",
+   "kind": "impact",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 45,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    64
+   ],
+   "layer": "front",
+   "notes": "Pink and white petals burst out of the target in a swirl, then flutter down swaying and turning.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#0d382b",
+    "#1a703a",
+    "#3ea83a",
+    "#95d54b",
+    "#e8f27a",
+    "#fffbd8"
+   ],
+   "refs": [
+    "BS-14",
+    "NG-16",
+    "SG-07"
+   ],
+   "sheet": {
+    "image": "fx/grass-petal-burst.png",
+    "columns": 8,
+    "rows": 6,
+    "width": 1024,
+    "height": 576
+   },
+   "light": {
+    "image": "fx/grass-petal-burst.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 6
+   },
+   "gif": "fx/grass-petal-burst.gif",
+   "durationMs": 1500,
+   "peakFrame": 25,
+   "battle": {
+    "hitFrame": 0,
+    "hitStopMs": 50,
+    "shakePx": 1
+   },
+   "moves": [
+    "Petal Dance"
+   ]
+  },
+  {
+   "id": "grass-powder",
+   "name": "Sleep Powder",
+   "element": "grass",
+   "kind": "area",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 45,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    86
+   ],
+   "layer": "front",
+   "notes": "Soft cloud of tiny pale-green powder grains sprinkled over the target, twinkling specks, slow drift down.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#0d382b",
+    "#1a703a",
+    "#3ea83a",
+    "#95d54b",
+    "#e8f27a",
+    "#fffbd8"
+   ],
+   "refs": [
+    "BS-14",
+    "NG-16",
+    "SG-07"
+   ],
+   "sheet": {
+    "image": "fx/grass-powder.png",
+    "columns": 8,
+    "rows": 6,
+    "width": 1024,
+    "height": 576
+   },
+   "light": {
+    "image": "fx/grass-powder.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 6
+   },
+   "gif": "fx/grass-powder.gif",
+   "durationMs": 1500,
+   "peakFrame": 14,
+   "battle": {
+    "hitFrame": 12
+   },
+   "moves": [
+    "Sleep Powder",
+    "Stun Spore",
+    "Poison Powder"
+   ]
+  },
+  {
+   "id": "grass-leaf-spiral",
+   "name": "Leaf Storm",
+   "element": "grass",
+   "kind": "area",
+   "frameW": 96,
+   "frameH": 128,
+   "frames": 30,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    48,
+    120
+   ],
+   "layer": "front",
+   "notes": "Real leaf shapes (and a few petals) ride a rising helix around the target, tumbling.",
+   "ground": 120,
+   "material": "material",
+   "palette": [
+    "#0d382b",
+    "#1a703a",
+    "#3ea83a",
+    "#95d54b",
+    "#e8f27a",
+    "#fffbd8"
+   ],
+   "refs": [
+    "RC-01"
+   ],
+   "sheet": {
+    "image": "fx/grass-leaf-spiral.png",
+    "columns": 10,
+    "rows": 3,
+    "width": 960,
+    "height": 384
+   },
+   "light": {
+    "image": "fx/grass-leaf-spiral.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 3
+   },
+   "gif": "fx/grass-leaf-spiral.gif",
+   "durationMs": 1000,
+   "peakFrame": 28,
+   "moves": [
+    "Petal Dance",
+    "Leaf Storm"
+   ]
+  },
+  {
+   "id": "electric-spark-ball",
+   "name": "Electro Ball",
+   "element": "electric",
+   "kind": "projectile",
+   "frameW": 96,
+   "frameH": 48,
+   "frames": 24,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    80,
+    24
+   ],
+   "layer": "front",
+   "notes": "Thunder Shock shot: small round crackling ball, short jagged arcs leaping off it every frame, sparks hop behind.",
+   "ground": 38,
+   "material": "emissive",
+   "palette": [
+    "#4a1000",
+    "#b04a00",
+    "#f2b114",
+    "#ffed4a",
+    "#fff6a8",
+    "#ffffff"
+   ],
+   "refs": [
+    "RC-09",
+    "RC-17",
+    "RB-02"
+   ],
+   "sheet": {
+    "image": "fx/electric-spark-ball.png",
+    "columns": 10,
+    "rows": 3,
+    "width": 960,
+    "height": 144
+   },
+   "light": {
+    "image": "fx/electric-spark-ball.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 3
+   },
+   "gif": "fx/electric-spark-ball.gif",
+   "durationMs": 800,
+   "peakFrame": 15,
+   "moves": [
+    "Electro Ball",
+    "Thunder Shock"
+   ]
+  },
+  {
+   "id": "electric-thunderbolt",
+   "name": "Thunderbolt",
+   "element": "electric",
+   "kind": "impact",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 24,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    64
+   ],
+   "layer": "front",
+   "notes": "Thin zig-zag bolts thrown at the target from the upper left, three quick strikes with flashes, then crackle on the body.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#4a1000",
+    "#b04a00",
+    "#f2b114",
+    "#ffed4a",
+    "#fff6a8",
+    "#ffffff"
+   ],
+   "refs": [
+    "RB-02"
+   ],
+   "sheet": {
+    "image": "fx/electric-thunderbolt.png",
+    "columns": 8,
+    "rows": 3,
+    "width": 1024,
+    "height": 288
+   },
+   "light": {
+    "image": "fx/electric-thunderbolt.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 3
+   },
+   "gif": "fx/electric-thunderbolt.gif",
+   "durationMs": 800,
+   "peakFrame": 2,
+   "battle": {
+    "hitFrame": 2,
+    "hitStopMs": 60,
+    "shakePx": 2
+   },
+   "moves": [
+    "Thunderbolt"
+   ]
+  },
+  {
+   "id": "electric-thunder-strike",
+   "name": "Thunder",
+   "element": "electric",
+   "kind": "impact",
+   "frameW": 96,
+   "frameH": 128,
+   "frames": 45,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    48,
+    96
+   ],
+   "layer": "front",
+   "notes": "Storm cloud darkens the top, a thick branching bolt falls from above and re-strikes, a disc of light and ground arcs spread.",
+   "ground": 118,
+   "material": "emissive",
+   "palette": [
+    "#4a1000",
+    "#b04a00",
+    "#f2b114",
+    "#ffed4a",
+    "#fff6a8",
+    "#ffffff"
+   ],
+   "refs": [
+    "RB-02"
+   ],
+   "sheet": {
+    "image": "fx/electric-thunder-strike.png",
+    "columns": 10,
+    "rows": 5,
+    "width": 960,
+    "height": 640
+   },
+   "light": {
+    "image": "fx/electric-thunder-strike.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 5
+   },
+   "gif": "fx/electric-thunder-strike.gif",
+   "durationMs": 1500,
+   "peakFrame": 10,
+   "battle": {
+    "hitFrame": 8,
+    "hitStopMs": 100,
+    "shakePx": 4
+   },
+   "moves": [
+    "Thunder"
+   ]
+  },
+  {
+   "id": "electric-static-aura",
+   "name": "Thunder Wave",
+   "element": "electric",
+   "kind": "beam",
+   "frameW": 240,
+   "frameH": 64,
+   "frames": 40,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    10,
+    32
+   ],
+   "layer": "front",
+   "notes": "Thin gold hoops and a small crackle fly from the user to the target, then jagged static rings close around the target and squeeze (paralysis).",
+   "ground": 54,
+   "material": "emissive",
+   "palette": [
+    "#4a1000",
+    "#b04a00",
+    "#f2b114",
+    "#ffed4a",
+    "#fff6a8",
+    "#ffffff"
+   ],
+   "refs": [
+    "NG-12",
+    "DA-12"
+   ],
+   "sheet": {
+    "image": "fx/electric-static-aura.png",
+    "columns": 4,
+    "rows": 10,
+    "width": 960,
+    "height": 640
+   },
+   "light": {
+    "image": "fx/electric-static-aura.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 4,
+    "rows": 10
+   },
+   "gif": "fx/electric-static-aura.gif",
+   "durationMs": 1333,
+   "peakFrame": 10,
+   "battle": {
+    "hitFrame": 9,
+    "hitStopMs": 40,
+    "shakePx": 1
+   },
+   "moves": [
+    "Thunder Wave"
+   ]
+  },
+  {
+   "id": "ice-shards",
+   "name": "Ice Shards",
+   "element": "ice",
+   "kind": "projectile",
+   "frameW": 96,
+   "frameH": 48,
+   "frames": 24,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    80,
+    24
+   ],
+   "layer": "front",
+   "notes": "Icy Wind: four faceted crystals in a loose wedge, spinning so the facets swap light and dark; snow specks peel off.",
+   "ground": 38,
+   "material": "material",
+   "palette": [
+    "#131a5e",
+    "#2c53b0",
+    "#6fb6e8",
+    "#a8edff",
+    "#dcfffe",
+    "#ffffff"
+   ],
+   "refs": [
+    "RC-13",
+    "RB-04",
+    "NG-05"
+   ],
+   "sheet": {
+    "image": "fx/ice-shards.png",
+    "columns": 10,
+    "rows": 3,
+    "width": 960,
+    "height": 144
+   },
+   "light": {
+    "image": "fx/ice-shards.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 3
+   },
+   "gif": "fx/ice-shards.gif",
+   "durationMs": 800,
+   "peakFrame": 0,
+   "moves": [
+    "Ice Shard",
+    "Icy Wind"
+   ]
+  },
+  {
+   "id": "ice-beam",
+   "name": "Ice Beam",
+   "element": "ice",
+   "kind": "beam",
+   "frameW": 192,
+   "frameH": 64,
+   "frames": 40,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    10,
+    32
+   ],
+   "layer": "front",
+   "notes": "Crisp straight pale beam with star glints; crystals grow on its path, stay, then fall; shards and flakes burst at the target.",
+   "ground": 54,
+   "material": "emissive",
+   "palette": [
+    "#131a5e",
+    "#2c53b0",
+    "#6fb6e8",
+    "#a8edff",
+    "#dcfffe",
+    "#ffffff"
+   ],
+   "refs": [
+    "RC-13",
+    "RB-04"
+   ],
+   "sheet": {
+    "image": "fx/ice-beam.png",
+    "columns": 5,
+    "rows": 8,
+    "width": 960,
+    "height": 512
+   },
+   "light": {
+    "image": "fx/ice-beam.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 5,
+    "rows": 8
+   },
+   "gif": "fx/ice-beam.gif",
+   "durationMs": 1333,
+   "peakFrame": 24,
+   "battle": {
+    "hitFrame": 11,
+    "hitStopMs": 40,
+    "shakePx": 1
+   },
+   "moves": [
+    "Ice Beam",
+    "Aurora Beam"
+   ]
+  },
+  {
+   "id": "ice-shatter",
+   "name": "Ice Break",
+   "element": "ice",
+   "kind": "impact",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 40,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    64
+   ],
+   "layer": "front",
+   "notes": "Target sealed in a faceted ice block, cracks run, it bursts into spinning crystal chunks that bounce and glint.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#131a5e",
+    "#2c53b0",
+    "#6fb6e8",
+    "#a8edff",
+    "#dcfffe",
+    "#ffffff"
+   ],
+   "refs": [
+    "NG-11"
+   ],
+   "sheet": {
+    "image": "fx/ice-shatter.png",
+    "columns": 8,
+    "rows": 5,
+    "width": 1024,
+    "height": 480
+   },
+   "light": {
+    "image": "fx/ice-shatter.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 5
+   },
+   "gif": "fx/ice-shatter.gif",
+   "durationMs": 1333,
+   "peakFrame": 4,
+   "battle": {
+    "hitFrame": 0,
+    "hitStopMs": 60,
+    "shakePx": 2
+   },
+   "moves": [
+    "freeze breaking (Ice Beam / Blizzard hit)"
+   ]
+  },
+  {
+   "id": "ice-blizzard",
+   "name": "Blizzard",
+   "element": "ice",
+   "kind": "area",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 30,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    64,
+    86
+   ],
+   "layer": "front",
+   "notes": "Driving snow in three depth layers on a hard diagonal wind, wind streaks, gust bands, frost on the floor.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#131a5e",
+    "#2c53b0",
+    "#6fb6e8",
+    "#a8edff",
+    "#dcfffe",
+    "#ffffff"
+   ],
+   "refs": [
+    "NG-05",
+    "LG-03",
+    "LG-10"
+   ],
+   "sheet": {
+    "image": "fx/ice-blizzard.png",
+    "columns": 8,
+    "rows": 4,
+    "width": 1024,
+    "height": 384
+   },
+   "light": {
+    "image": "fx/ice-blizzard.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 4
+   },
+   "gif": "fx/ice-blizzard.gif",
+   "durationMs": 1000,
+   "peakFrame": 19,
+   "moves": [
+    "Blizzard"
+   ]
+  },
+  {
+   "id": "fighting-force-wave",
+   "name": "Vacuum Wave",
+   "element": "fighting",
+   "kind": "projectile",
+   "frameW": 96,
+   "frameH": 64,
+   "frames": 24,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    4,
+    32
+   ],
+   "layer": "front",
+   "notes": "Punch of compressed air: rigid edge-on pressure rings growing as they travel, speed lines, dust.",
+   "ground": 54,
+   "material": "material",
+   "palette": [
+    "#4a0920",
+    "#920918",
+    "#d23f22",
+    "#f2973c",
+    "#ffe078",
+    "#fffad0"
+   ],
+   "refs": [
+    "RC-05",
+    "RB-05",
+    "LG-16"
+   ],
+   "sheet": {
+    "image": "fx/fighting-force-wave.png",
+    "columns": 10,
+    "rows": 3,
+    "width": 960,
+    "height": 192
+   },
+   "light": {
+    "image": "fx/fighting-force-wave.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 3
+   },
+   "gif": "fx/fighting-force-wave.gif",
+   "durationMs": 800,
+   "peakFrame": 23,
+   "moves": [
+    "Vacuum Wave"
+   ]
+  },
+  {
+   "id": "fighting-power-hit",
+   "name": "Mega Punch",
+   "element": "fighting",
+   "kind": "impact",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 36,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    64
+   ],
+   "layer": "front",
+   "notes": "A big glove drives in with speed lines, lands with a white comic contact star and hit-lines, pulls back; dust at the feet.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#4a0920",
+    "#920918",
+    "#d23f22",
+    "#f2973c",
+    "#ffe078",
+    "#fffad0"
+   ],
+   "refs": [
+    "NG-07",
+    "DA-10"
+   ],
+   "sheet": {
+    "image": "fx/fighting-power-hit.png",
+    "columns": 8,
+    "rows": 5,
+    "width": 1024,
+    "height": 480
+   },
+   "light": {
+    "image": "fx/fighting-power-hit.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 5
+   },
+   "gif": "fx/fighting-power-hit.gif",
+   "durationMs": 1200,
+   "peakFrame": 6,
+   "battle": {
+    "hitFrame": 5,
+    "hitStopMs": 100,
+    "shakePx": 4
+   },
+   "moves": [
+    "Mega Punch"
+   ],
+   "contact": {
+    "windupFrames": 3,
+    "dashFrames": 5,
+    "returnFrames": 8,
+    "arcPx": 0,
+    "contactFrame": 5
+   }
+  },
+  {
+   "id": "fighting-chop",
+   "name": "Karate Chop",
+   "element": "fighting",
+   "kind": "impact",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 20,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    64
+   ],
+   "layer": "front",
+   "notes": "An open hand sweeps down across the target, leaves a curved white slash line for 2 frames, then a small contact star.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#4a0920",
+    "#920918",
+    "#d23f22",
+    "#f2973c",
+    "#ffe078",
+    "#fffad0"
+   ],
+   "refs": [
+    "NG-07",
+    "DA-10"
+   ],
+   "sheet": {
+    "image": "fx/fighting-chop.png",
+    "columns": 8,
+    "rows": 3,
+    "width": 1024,
+    "height": 288
+   },
+   "light": {
+    "image": "fx/fighting-chop.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 3
+   },
+   "gif": "fx/fighting-chop.gif",
+   "durationMs": 667,
+   "peakFrame": 4,
+   "battle": {
+    "hitFrame": 4,
+    "hitStopMs": 60,
+    "shakePx": 2
+   },
+   "moves": [
+    "Karate Chop"
+   ],
+   "contact": {
+    "windupFrames": 3,
+    "dashFrames": 5,
+    "returnFrames": 8,
+    "arcPx": 0,
+    "contactFrame": 4
+   }
+  },
+  {
+   "id": "fighting-power-aura",
+   "name": "Focus Energy",
+   "element": "fighting",
+   "kind": "aura",
+   "frameW": 64,
+   "frameH": 96,
+   "frames": 30,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    32,
+    86
+   ],
+   "layer": "front",
+   "notes": "Upward flame-shaped energy shell hugging the body, inward rush lines in pulses, ring at the feet.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#4a0920",
+    "#920918",
+    "#d23f22",
+    "#f2973c",
+    "#ffe078",
+    "#fffad0"
+   ],
+   "refs": [
+    "RC-05",
+    "RB-05",
+    "NG-07"
+   ],
+   "sheet": {
+    "image": "fx/fighting-power-aura.png",
+    "columns": 16,
+    "rows": 2,
+    "width": 1024,
+    "height": 192
+   },
+   "light": {
+    "image": "fx/fighting-power-aura.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 2
+   },
+   "gif": "fx/fighting-power-aura.gif",
+   "durationMs": 1000,
+   "peakFrame": 20,
+   "moves": [
+    "Focus Energy"
+   ]
+  },
+  {
+   "id": "poison-sludge-glob",
+   "name": "Sludge",
+   "element": "poison",
+   "kind": "projectile",
+   "frameW": 96,
+   "frameH": 48,
+   "frames": 24,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    80,
+    24
+   ],
+   "layer": "front",
+   "notes": "Three glossy purple globs in a heavy arc, wobbling, a sticky strand between them, drips beading off and falling.",
+   "ground": 38,
+   "material": "material",
+   "palette": [
+    "#160d38",
+    "#411978",
+    "#8a40b8",
+    "#cb6ee0",
+    "#f6a8f8",
+    "#ffe8fc"
+   ],
+   "refs": [
+    "SG-02"
+   ],
+   "sheet": {
+    "image": "fx/poison-sludge-glob.png",
+    "columns": 10,
+    "rows": 3,
+    "width": 960,
+    "height": 144
+   },
+   "light": {
+    "image": "fx/poison-sludge-glob.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 3
+   },
+   "gif": "fx/poison-sludge-glob.gif",
+   "durationMs": 800,
+   "peakFrame": 1,
+   "moves": [
+    "Sludge"
+   ]
+  },
+  {
+   "id": "poison-toxic-splash",
+   "name": "Acid Splat",
+   "element": "poison",
+   "kind": "impact",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 45,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    64
+   ],
+   "layer": "front",
+   "notes": "Goo slaps the target and flattens, droplets fly on heavy arcs, strings drip, a puddle spreads with popping bubbles.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#160d38",
+    "#411978",
+    "#8a40b8",
+    "#cb6ee0",
+    "#f6a8f8",
+    "#ffe8fc"
+   ],
+   "refs": [
+    "NG-03",
+    "LG-02"
+   ],
+   "sheet": {
+    "image": "fx/poison-toxic-splash.png",
+    "columns": 8,
+    "rows": 6,
+    "width": 1024,
+    "height": 576
+   },
+   "light": {
+    "image": "fx/poison-toxic-splash.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 6
+   },
+   "gif": "fx/poison-toxic-splash.gif",
+   "durationMs": 1500,
+   "peakFrame": 16,
+   "battle": {
+    "hitFrame": 0,
+    "hitStopMs": 50,
+    "shakePx": 1
+   },
+   "moves": [
+    "Acid",
+    "Sludge (hit)"
+   ]
+  },
+  {
+   "id": "poison-cloud",
+   "name": "Poison Gas",
+   "element": "poison",
+   "kind": "area",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 30,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    64,
+    86
+   ],
+   "layer": "front",
+   "notes": "Billowing cloud of round see-through lobes over the target, purple with a sickly green tinge, wisps curling off.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#160d38",
+    "#411978",
+    "#8a40b8",
+    "#cb6ee0",
+    "#f6a8f8",
+    "#ffe8fc"
+   ],
+   "refs": [
+    "NG-03",
+    "LG-02",
+    "SG-02"
+   ],
+   "sheet": {
+    "image": "fx/poison-cloud.png",
+    "columns": 8,
+    "rows": 4,
+    "width": 1024,
+    "height": 384
+   },
+   "light": {
+    "image": "fx/poison-cloud.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 4
+   },
+   "gif": "fx/poison-cloud.gif",
+   "durationMs": 1000,
+   "peakFrame": 11,
+   "moves": [
+    "Poison Gas",
+    "Smog"
+   ]
+  },
+  {
+   "id": "ground-mud-ball",
+   "name": "Mud Ball",
+   "element": "ground",
+   "kind": "projectile",
+   "frameW": 96,
+   "frameH": 48,
+   "frames": 24,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    80,
+    24
+   ],
+   "layer": "front",
+   "notes": "Lumpy brown clod with pebbles, tumbling, shedding crumbs of dirt that drop away; no glow.",
+   "ground": 38,
+   "material": "material",
+   "palette": [
+    "#3a0e0b",
+    "#6e3019",
+    "#a86f3c",
+    "#d4af5c",
+    "#f0e594",
+    "#fffbd8"
+   ],
+   "refs": [
+    "RC-18",
+    "BS-03",
+    "DA-09"
+   ],
+   "sheet": {
+    "image": "fx/ground-mud-ball.png",
+    "columns": 10,
+    "rows": 3,
+    "width": 960,
+    "height": 144
+   },
+   "light": {
+    "image": "fx/ground-mud-ball.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 3
+   },
+   "gif": "fx/ground-mud-ball.gif",
+   "durationMs": 800,
+   "peakFrame": 1,
+   "moves": [
+    "Mud-Slap",
+    "Mud Bomb"
+   ]
+  },
+  {
+   "id": "ground-quake",
+   "name": "Earthquake",
+   "element": "ground",
+   "kind": "area",
+   "frameW": 160,
+   "frameH": 96,
+   "frames": 36,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    80,
+    86
+   ],
+   "layer": "ground",
+   "notes": "Three jolts: a web of dark fissures spreads from under the target, rock chips pop up, dust rolls along the floor.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#3a0e0b",
+    "#6e3019",
+    "#a86f3c",
+    "#d4af5c",
+    "#f0e594",
+    "#fffbd8"
+   ],
+   "refs": [
+    "RC-18",
+    "BS-03",
+    "DA-09"
+   ],
+   "sheet": {
+    "image": "fx/ground-quake.png",
+    "columns": 6,
+    "rows": 6,
+    "width": 960,
+    "height": 576
+   },
+   "light": {
+    "image": "fx/ground-quake.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 6,
+    "rows": 6
+   },
+   "gif": "fx/ground-quake.gif",
+   "durationMs": 1200,
+   "peakFrame": 28,
+   "battle": {
+    "hitFrame": 0,
+    "shakePx": 4
+   },
+   "moves": [
+    "Earthquake",
+    "Fissure"
+   ]
+  },
+  {
+   "id": "ground-dust-burst",
+   "name": "Dig Burst",
+   "element": "ground",
+   "kind": "impact",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 45,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    64
+   ],
+   "layer": "front",
+   "notes": "The floor bursts open: hole with a dirt rim, a fountain of clods, a dust cloud with form rolling out and up.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#3a0e0b",
+    "#6e3019",
+    "#a86f3c",
+    "#d4af5c",
+    "#f0e594",
+    "#fffbd8"
+   ],
+   "refs": [
+    "RC-18",
+    "BS-03",
+    "DA-09"
+   ],
+   "sheet": {
+    "image": "fx/ground-dust-burst.png",
+    "columns": 8,
+    "rows": 6,
+    "width": 1024,
+    "height": 576
+   },
+   "light": {
+    "image": "fx/ground-dust-burst.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 6
+   },
+   "gif": "fx/ground-dust-burst.gif",
+   "durationMs": 1500,
+   "peakFrame": 23,
+   "battle": {
+    "hitFrame": 0,
+    "hitStopMs": 60,
+    "shakePx": 2
+   },
+   "moves": [
+    "Dig",
+    "Sand Attack"
+   ]
+  },
+  {
+   "id": "flying-air-blade",
+   "name": "Air Slash",
+   "element": "flying",
+   "kind": "projectile",
+   "frameW": 96,
+   "frameH": 48,
+   "frames": 24,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    80,
+    24
+   ],
+   "layer": "front",
+   "notes": "Wing Attack / Razor Wind: two pale crescent air blades, wind curls off the tips, a feather tumbling behind.",
+   "ground": 38,
+   "material": "material",
+   "palette": [
+    "#2f226a",
+    "#4544b0",
+    "#849ce8",
+    "#b8d4ff",
+    "#e4f3ff",
+    "#ffffff"
+   ],
+   "refs": [
+    "RB-01",
+    "BS-06"
+   ],
+   "sheet": {
+    "image": "fx/flying-air-blade.png",
+    "columns": 10,
+    "rows": 3,
+    "width": 960,
+    "height": 144
+   },
+   "light": {
+    "image": "fx/flying-air-blade.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 3
+   },
+   "gif": "fx/flying-air-blade.gif",
+   "durationMs": 800,
+   "peakFrame": 0,
+   "moves": [
+    "Air Slash",
+    "Razor Wind"
+   ]
+  },
+  {
+   "id": "flying-gust-burst",
+   "name": "Gust",
+   "element": "flying",
+   "kind": "impact",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 36,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    64
+   ],
+   "layer": "front",
+   "notes": "Wind curls sweep in from the attacker side and wrap around the target, carrying leaves and dust; dust at the base.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#2f226a",
+    "#4544b0",
+    "#849ce8",
+    "#b8d4ff",
+    "#e4f3ff",
+    "#ffffff"
+   ],
+   "refs": [
+    "BS-06"
+   ],
+   "sheet": {
+    "image": "fx/flying-gust-burst.png",
+    "columns": 8,
+    "rows": 5,
+    "width": 1024,
+    "height": 480
+   },
+   "light": {
+    "image": "fx/flying-gust-burst.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 5
+   },
+   "gif": "fx/flying-gust-burst.gif",
+   "durationMs": 1200,
+   "peakFrame": 16,
+   "battle": {
+    "hitFrame": 6,
+    "hitStopMs": 40,
+    "shakePx": 1
+   },
+   "moves": [
+    "Gust"
+   ]
+  },
+  {
+   "id": "flying-tornado",
+   "name": "Twister",
+   "element": "flying",
+   "kind": "area",
+   "frameW": 96,
+   "frameH": 128,
+   "frames": 30,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    48,
+    120
+   ],
+   "layer": "front",
+   "notes": "Funnel of broken wind lines widening upward, rocks, leaves and dust orbiting, dust churning at the base.",
+   "ground": 120,
+   "material": "material",
+   "palette": [
+    "#2f226a",
+    "#4544b0",
+    "#849ce8",
+    "#b8d4ff",
+    "#e4f3ff",
+    "#ffffff"
+   ],
+   "refs": [
+    "RB-01"
+   ],
+   "sheet": {
+    "image": "fx/flying-tornado.png",
+    "columns": 10,
+    "rows": 3,
+    "width": 960,
+    "height": 384
+   },
+   "light": {
+    "image": "fx/flying-tornado.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 3
+   },
+   "gif": "fx/flying-tornado.gif",
+   "durationMs": 1000,
+   "peakFrame": 2,
+   "moves": [
+    "Twister"
+   ]
+  },
+  {
+   "id": "psychic-psy-beam",
+   "name": "Psybeam",
+   "element": "psychic",
+   "kind": "beam",
+   "frameW": 192,
+   "frameH": 64,
+   "frames": 40,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    10,
+    32
+   ],
+   "layer": "front",
+   "notes": "A band of tall rings travels a sine path, colours cycling pink/violet/blue/gold; ripples collapse at the target.",
+   "ground": 54,
+   "material": "emissive",
+   "palette": [
+    "#3a094a",
+    "#a01a95",
+    "#e85099",
+    "#ff8cb1",
+    "#ffc8d6",
+    "#fff0f8"
+   ],
+   "refs": [
+    "OG-17"
+   ],
+   "sheet": {
+    "image": "fx/psychic-psy-beam.png",
+    "columns": 5,
+    "rows": 8,
+    "width": 960,
+    "height": 512
+   },
+   "light": {
+    "image": "fx/psychic-psy-beam.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 5,
+    "rows": 8
+   },
+   "gif": "fx/psychic-psy-beam.gif",
+   "durationMs": 1333,
+   "peakFrame": 22,
+   "battle": {
+    "hitFrame": 12,
+    "hitStopMs": 40,
+    "shakePx": 1
+   },
+   "moves": [
+    "Psybeam"
+   ]
+  },
+  {
+   "id": "psychic-psy-burst",
+   "name": "Psychic",
+   "element": "psychic",
+   "kind": "impact",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 40,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    64
+   ],
+   "layer": "front",
+   "notes": "Wavy concentric ripples pulse out from the target in three beats, the air over it bends, pink motes and glints.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#3a094a",
+    "#a01a95",
+    "#e85099",
+    "#ff8cb1",
+    "#ffc8d6",
+    "#fff0f8"
+   ],
+   "refs": [
+    "RB-08",
+    "SG-05",
+    "OG-12"
+   ],
+   "sheet": {
+    "image": "fx/psychic-psy-burst.png",
+    "columns": 8,
+    "rows": 5,
+    "width": 1024,
+    "height": 480
+   },
+   "light": {
+    "image": "fx/psychic-psy-burst.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 5
+   },
+   "gif": "fx/psychic-psy-burst.gif",
+   "durationMs": 1333,
+   "peakFrame": 16,
+   "battle": {
+    "hitFrame": 0,
+    "hitStopMs": 60,
+    "shakePx": 2
+   },
+   "moves": [
+    "Psychic",
+    "Confusion"
+   ]
+  },
+  {
+   "id": "psychic-mind-field",
+   "name": "Mind Field",
+   "element": "psychic",
+   "kind": "aura",
+   "frameW": 64,
+   "frameH": 96,
+   "frames": 30,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    32,
+    86
+   ],
+   "layer": "front",
+   "notes": "Two wavy rings counter-rotate around the unit, shimmer lines rise inside, motes drift up.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#3a094a",
+    "#a01a95",
+    "#e85099",
+    "#ff8cb1",
+    "#ffc8d6",
+    "#fff0f8"
+   ],
+   "refs": [
+    "RB-08",
+    "OG-12",
+    "OG-13"
+   ],
+   "sheet": {
+    "image": "fx/psychic-mind-field.png",
+    "columns": 16,
+    "rows": 2,
+    "width": 1024,
+    "height": 192
+   },
+   "light": {
+    "image": "fx/psychic-mind-field.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 2
+   },
+   "gif": "fx/psychic-mind-field.gif",
+   "durationMs": 1000,
+   "peakFrame": 17,
+   "moves": [
+    "Psychic (held)",
+    "Kinesis"
+   ]
+  },
+  {
+   "id": "bug-buzz-wave",
+   "name": "Bug Buzz",
+   "element": "bug",
+   "kind": "projectile",
+   "frameW": 96,
+   "frameH": 64,
+   "frames": 24,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    4,
+    32
+   ],
+   "layer": "front",
+   "notes": "Vibrating sound arcs whose edges zig-zag every frame, expanding and thinning, with buzz ticks.",
+   "ground": 54,
+   "material": "material",
+   "palette": [
+    "#0d3802",
+    "#306e05",
+    "#7aa81c",
+    "#c1d43a",
+    "#f0eb7c",
+    "#fffad0"
+   ],
+   "refs": [],
+   "sheet": {
+    "image": "fx/bug-buzz-wave.png",
+    "columns": 10,
+    "rows": 3,
+    "width": 960,
+    "height": 192
+   },
+   "light": {
+    "image": "fx/bug-buzz-wave.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 3
+   },
+   "gif": "fx/bug-buzz-wave.gif",
+   "durationMs": 800,
+   "peakFrame": 5,
+   "moves": [
+    "Bug Buzz",
+    "Supersonic"
+   ]
+  },
+  {
+   "id": "bug-sting-volley",
+   "name": "Pin Missile",
+   "element": "bug",
+   "kind": "projectile",
+   "frameW": 96,
+   "frameH": 48,
+   "frames": 24,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    80,
+    24
+   ],
+   "layer": "front",
+   "notes": "Five thin needles (pale shaft, dark tip, green fletch) fly straight and fast in a staggered burst.",
+   "ground": 38,
+   "material": "material",
+   "palette": [
+    "#0d3802",
+    "#306e05",
+    "#7aa81c",
+    "#c1d43a",
+    "#f0eb7c",
+    "#fffad0"
+   ],
+   "refs": [],
+   "sheet": {
+    "image": "fx/bug-sting-volley.png",
+    "columns": 10,
+    "rows": 3,
+    "width": 960,
+    "height": 144
+   },
+   "light": {
+    "image": "fx/bug-sting-volley.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 3
+   },
+   "gif": "fx/bug-sting-volley.gif",
+   "durationMs": 800,
+   "peakFrame": 10,
+   "moves": [
+    "Pin Missile"
+   ]
+  },
+  {
+   "id": "bug-sting-hit",
+   "name": "Twineedle Hit",
+   "element": "bug",
+   "kind": "impact",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 36,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    64
+   ],
+   "layer": "front",
+   "notes": "Two needles jab in and quiver, white contact puffs, a small purple poison puff bubbles up; needles drop.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#0d3802",
+    "#306e05",
+    "#7aa81c",
+    "#c1d43a",
+    "#f0eb7c",
+    "#fffad0"
+   ],
+   "refs": [],
+   "sheet": {
+    "image": "fx/bug-sting-hit.png",
+    "columns": 8,
+    "rows": 5,
+    "width": 1024,
+    "height": 480
+   },
+   "light": {
+    "image": "fx/bug-sting-hit.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 5
+   },
+   "gif": "fx/bug-sting-hit.gif",
+   "durationMs": 1200,
+   "peakFrame": 20,
+   "battle": {
+    "hitFrame": 2,
+    "hitStopMs": 40,
+    "shakePx": 1
+   },
+   "moves": [
+    "Twineedle",
+    "Poison Sting"
+   ]
+  },
+  {
+   "id": "bug-swarm",
+   "name": "Infestation",
+   "element": "bug",
+   "kind": "area",
+   "frameW": 96,
+   "frameH": 96,
+   "frames": 30,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    48,
+    86
+   ],
+   "layer": "front",
+   "notes": "Little insects with flicking wings circle the target on looping paths, in front and behind.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#0d3802",
+    "#306e05",
+    "#7aa81c",
+    "#c1d43a",
+    "#f0eb7c",
+    "#fffad0"
+   ],
+   "refs": [],
+   "sheet": {
+    "image": "fx/bug-swarm.png",
+    "columns": 10,
+    "rows": 3,
+    "width": 960,
+    "height": 288
+   },
+   "light": {
+    "image": "fx/bug-swarm.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 3
+   },
+   "gif": "fx/bug-swarm.gif",
+   "durationMs": 1000,
+   "peakFrame": 0,
+   "moves": [
+    "Infestation"
+   ]
+  },
+  {
+   "id": "rock-boulder",
+   "name": "Rock Throw",
+   "element": "rock",
+   "kind": "projectile",
+   "frameW": 96,
+   "frameH": 48,
+   "frames": 24,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    80,
+    24
+   ],
+   "layer": "front",
+   "notes": "One big faceted boulder tumbling, cracks on it, speed lines, pebbles and a dust puff peeling off.",
+   "ground": 38,
+   "material": "material",
+   "palette": [
+    "#2e1815",
+    "#5a3d2d",
+    "#8c7152",
+    "#b8a47a",
+    "#ddd3a4",
+    "#f4f1d6"
+   ],
+   "refs": [
+    "RB-03",
+    "BS-01"
+   ],
+   "sheet": {
+    "image": "fx/rock-boulder.png",
+    "columns": 10,
+    "rows": 3,
+    "width": 960,
+    "height": 144
+   },
+   "light": {
+    "image": "fx/rock-boulder.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 3
+   },
+   "gif": "fx/rock-boulder.gif",
+   "durationMs": 800,
+   "peakFrame": 0,
+   "moves": [
+    "Rock Throw"
+   ]
+  },
+  {
+   "id": "rock-smash",
+   "name": "Rock Slide",
+   "element": "rock",
+   "kind": "impact",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 50,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    64
+   ],
+   "layer": "front",
+   "notes": "Four angular boulders fall onto the target one after another, bounce, dust and chips; the pile crumbles.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#2e1815",
+    "#5a3d2d",
+    "#8c7152",
+    "#b8a47a",
+    "#ddd3a4",
+    "#f4f1d6"
+   ],
+   "refs": [
+    "DA-04"
+   ],
+   "sheet": {
+    "image": "fx/rock-smash.png",
+    "columns": 8,
+    "rows": 7,
+    "width": 1024,
+    "height": 672
+   },
+   "light": {
+    "image": "fx/rock-smash.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 7
+   },
+   "gif": "fx/rock-smash.gif",
+   "durationMs": 1667,
+   "peakFrame": 23,
+   "battle": {
+    "hitFrame": 8,
+    "hitStopMs": 80,
+    "shakePx": 3
+   },
+   "moves": [
+    "Rock Slide"
+   ]
+  },
+  {
+   "id": "rock-stone-spikes",
+   "name": "Stone Edge",
+   "element": "rock",
+   "kind": "area",
+   "frameW": 160,
+   "frameH": 96,
+   "frames": 45,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    80,
+    86
+   ],
+   "layer": "front",
+   "notes": "Angular stone blades burst up around the target in sequence with chips and dust, hold, crack and crumble.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#2e1815",
+    "#5a3d2d",
+    "#8c7152",
+    "#b8a47a",
+    "#ddd3a4",
+    "#f4f1d6"
+   ],
+   "refs": [
+    "LG-06"
+   ],
+   "sheet": {
+    "image": "fx/rock-stone-spikes.png",
+    "columns": 6,
+    "rows": 8,
+    "width": 960,
+    "height": 768
+   },
+   "light": {
+    "image": "fx/rock-stone-spikes.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 6,
+    "rows": 8
+   },
+   "gif": "fx/rock-stone-spikes.gif",
+   "durationMs": 1500,
+   "peakFrame": 10,
+   "battle": {
+    "hitFrame": 2,
+    "hitStopMs": 60,
+    "shakePx": 2
+   },
+   "moves": [
+    "Stone Edge",
+    "Rock Tomb"
+   ]
+  },
+  {
+   "id": "ghost-shadow-orb",
+   "name": "Shadow Ball",
+   "element": "ghost",
+   "kind": "projectile",
+   "frameW": 96,
+   "frameH": 48,
+   "frames": 24,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    80,
+    24
+   ],
+   "layer": "front",
+   "notes": "Dark swirling orb: near-black core, purple swirl arms inside, thin pink rim (the only bright part), smoke trailing.",
+   "ground": 38,
+   "material": "emissive",
+   "palette": [
+    "#130c30",
+    "#2b1c68",
+    "#6244a8",
+    "#a078d8",
+    "#d5b0f8",
+    "#f7e8ff"
+   ],
+   "refs": [
+    "RC-08",
+    "RB-06",
+    "SG-03"
+   ],
+   "sheet": {
+    "image": "fx/ghost-shadow-orb.png",
+    "columns": 10,
+    "rows": 3,
+    "width": 960,
+    "height": 144
+   },
+   "light": {
+    "image": "fx/ghost-shadow-orb.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 3
+   },
+   "gif": "fx/ghost-shadow-orb.gif",
+   "durationMs": 800,
+   "peakFrame": 3,
+   "moves": [
+    "Shadow Ball"
+   ]
+  },
+  {
+   "id": "ghost-hex-burst",
+   "name": "Night Shade",
+   "element": "ghost",
+   "kind": "impact",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 40,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    64
+   ],
+   "layer": "front",
+   "notes": "Purple fog creeps, the target is tinted dark violet, ghostly flames rise, slanted eyes open above it, pink orb flash.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#130c30",
+    "#2b1c68",
+    "#6244a8",
+    "#a078d8",
+    "#d5b0f8",
+    "#f7e8ff"
+   ],
+   "refs": [
+    "RC-08",
+    "RB-06",
+    "SG-03"
+   ],
+   "sheet": {
+    "image": "fx/ghost-hex-burst.png",
+    "columns": 8,
+    "rows": 5,
+    "width": 1024,
+    "height": 480
+   },
+   "light": {
+    "image": "fx/ghost-hex-burst.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 5
+   },
+   "gif": "fx/ghost-hex-burst.gif",
+   "durationMs": 1333,
+   "peakFrame": 22,
+   "battle": {
+    "hitFrame": 3,
+    "hitStopMs": 60,
+    "shakePx": 1
+   },
+   "moves": [
+    "Night Shade",
+    "Hex",
+    "Lick"
+   ]
+  },
+  {
+   "id": "ghost-spirit-wisps",
+   "name": "Spirit Wisps",
+   "element": "ghost",
+   "kind": "aura",
+   "frameW": 64,
+   "frameH": 96,
+   "frames": 30,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    32,
+    86
+   ],
+   "layer": "front",
+   "notes": "Three will-o'-wisps with curled tails drift around the unit (Confuse Ray / Curse).",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#130c30",
+    "#2b1c68",
+    "#6244a8",
+    "#a078d8",
+    "#d5b0f8",
+    "#f7e8ff"
+   ],
+   "refs": [
+    "RC-08",
+    "RB-06",
+    "SG-03"
+   ],
+   "sheet": {
+    "image": "fx/ghost-spirit-wisps.png",
+    "columns": 16,
+    "rows": 2,
+    "width": 1024,
+    "height": 192
+   },
+   "light": {
+    "image": "fx/ghost-spirit-wisps.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 2
+   },
+   "gif": "fx/ghost-spirit-wisps.gif",
+   "durationMs": 1000,
+   "peakFrame": 18,
+   "moves": [
+    "Confuse Ray",
+    "Curse"
+   ]
+  },
+  {
+   "id": "dragon-pulse-beam",
+   "name": "Dragon Rage",
+   "element": "dragon",
+   "kind": "beam",
+   "frameW": 192,
+   "frameH": 64,
+   "frames": 40,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    10,
+    32
+   ],
+   "layer": "front",
+   "notes": "String of pearls: round blue-violet flame puffs in a line, head biggest, yellow sparks; flame burst at the target.",
+   "ground": 54,
+   "material": "emissive",
+   "palette": [
+    "#1a0e4a",
+    "#281c9c",
+    "#4a57e0",
+    "#6aa9ff",
+    "#a8f0e3",
+    "#ffffff"
+   ],
+   "refs": [
+    "OG-05"
+   ],
+   "sheet": {
+    "image": "fx/dragon-pulse-beam.png",
+    "columns": 5,
+    "rows": 8,
+    "width": 960,
+    "height": 512
+   },
+   "light": {
+    "image": "fx/dragon-pulse-beam.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 5,
+    "rows": 8
+   },
+   "gif": "fx/dragon-pulse-beam.gif",
+   "durationMs": 1333,
+   "peakFrame": 25,
+   "battle": {
+    "hitFrame": 13,
+    "hitStopMs": 60,
+    "shakePx": 2
+   },
+   "moves": [
+    "Dragon Rage",
+    "Dragon Pulse"
+   ]
+  },
+  {
+   "id": "dragon-burst",
+   "name": "Dragon Burst",
+   "element": "dragon",
+   "kind": "impact",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 40,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    64
+   ],
+   "layer": "front",
+   "notes": "Blue-violet flame burst with angular draconic shards spinning out and yellow sparks (Dragon Rage hit / Outrage).",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#1a0e4a",
+    "#281c9c",
+    "#4a57e0",
+    "#6aa9ff",
+    "#a8f0e3",
+    "#ffffff"
+   ],
+   "refs": [
+    "SG-04"
+   ],
+   "sheet": {
+    "image": "fx/dragon-burst.png",
+    "columns": 8,
+    "rows": 5,
+    "width": 1024,
+    "height": 480
+   },
+   "light": {
+    "image": "fx/dragon-burst.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 5
+   },
+   "gif": "fx/dragon-burst.gif",
+   "durationMs": 1333,
+   "peakFrame": 11,
+   "battle": {
+    "hitFrame": 0,
+    "hitStopMs": 80,
+    "shakePx": 3
+   },
+   "moves": [
+    "Dragon Rage (hit)",
+    "Outrage (hit)"
+   ]
+  },
+  {
+   "id": "dragon-aura",
+   "name": "Dragon Dance",
+   "element": "dragon",
+   "kind": "aura",
+   "frameW": 64,
+   "frameH": 96,
+   "frames": 30,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    32,
+    86
+   ],
+   "layer": "front",
+   "notes": "A serpentine ribbon of blue-violet energy coils up around the unit with flame tufts on its spine.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#1a0e4a",
+    "#281c9c",
+    "#4a57e0",
+    "#6aa9ff",
+    "#a8f0e3",
+    "#ffffff"
+   ],
+   "refs": [
+    "BS-04",
+    "BS-05"
+   ],
+   "sheet": {
+    "image": "fx/dragon-aura.png",
+    "columns": 16,
+    "rows": 2,
+    "width": 1024,
+    "height": 192
+   },
+   "light": {
+    "image": "fx/dragon-aura.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 2
+   },
+   "gif": "fx/dragon-aura.gif",
+   "durationMs": 1000,
+   "peakFrame": 24,
+   "moves": [
+    "Dragon Dance"
+   ]
+  },
+  {
+   "id": "dark-night-claw",
+   "name": "Night Slash",
+   "element": "dark",
+   "kind": "impact",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 24,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    64
+   ],
+   "layer": "front",
+   "notes": "A dark band flicks across, then three black claw gashes with pale lilac rims rake the target and shrink away.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#0b0912",
+    "#1f1a2c",
+    "#3c3048",
+    "#6c4c70",
+    "#a07889",
+    "#e0c8c9"
+   ],
+   "refs": [
+    "OG-10"
+   ],
+   "sheet": {
+    "image": "fx/dark-night-claw.png",
+    "columns": 8,
+    "rows": 3,
+    "width": 1024,
+    "height": 288
+   },
+   "light": {
+    "image": "fx/dark-night-claw.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 3
+   },
+   "gif": "fx/dark-night-claw.gif",
+   "durationMs": 800,
+   "peakFrame": 9,
+   "battle": {
+    "hitFrame": 2,
+    "hitStopMs": 60,
+    "shakePx": 2
+   },
+   "moves": [
+    "Night Slash",
+    "Feint Attack"
+   ],
+   "contact": {
+    "windupFrames": 3,
+    "dashFrames": 5,
+    "returnFrames": 8,
+    "arcPx": 0,
+    "contactFrame": 2
+   }
+  },
+  {
+   "id": "dark-pulse",
+   "name": "Dark Pulse",
+   "element": "dark",
+   "kind": "beam",
+   "frameW": 192,
+   "frameH": 64,
+   "frames": 36,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    10,
+    32
+   ],
+   "layer": "front",
+   "notes": "Rings of malice travel from the user to the target: dark bands with pale spiky leading rims, growing; a dark spiky burst at the target.",
+   "ground": 54,
+   "material": "emissive",
+   "palette": [
+    "#0b0912",
+    "#1f1a2c",
+    "#3c3048",
+    "#6c4c70",
+    "#a07889",
+    "#e0c8c9"
+   ],
+   "refs": [
+    "RB-10",
+    "NG-09",
+    "LG-04"
+   ],
+   "sheet": {
+    "image": "fx/dark-pulse.png",
+    "columns": 5,
+    "rows": 8,
+    "width": 960,
+    "height": 512
+   },
+   "light": {
+    "image": "fx/dark-pulse.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 5,
+    "rows": 8
+   },
+   "gif": "fx/dark-pulse.gif",
+   "durationMs": 1200,
+   "peakFrame": 19,
+   "battle": {
+    "hitFrame": 15,
+    "hitStopMs": 60,
+    "shakePx": 2
+   },
+   "moves": [
+    "Dark Pulse"
+   ]
+  },
+  {
+   "id": "dark-orb",
+   "name": "Malice Orb",
+   "element": "dark",
+   "kind": "projectile",
+   "frameW": 96,
+   "frameH": 48,
+   "frames": 24,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    80,
+    24
+   ],
+   "layer": "front",
+   "notes": "Spiky black ball whose spikes grow and retract, pale lilac rim, tight pulsing ring, dark shreds trailing.",
+   "ground": 38,
+   "material": "emissive",
+   "palette": [
+    "#0b0912",
+    "#1f1a2c",
+    "#3c3048",
+    "#6c4c70",
+    "#a07889",
+    "#e0c8c9"
+   ],
+   "refs": [
+    "RB-10",
+    "NG-09",
+    "LG-04"
+   ],
+   "sheet": {
+    "image": "fx/dark-orb.png",
+    "columns": 10,
+    "rows": 3,
+    "width": 960,
+    "height": 144
+   },
+   "light": {
+    "image": "fx/dark-orb.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 3
+   },
+   "gif": "fx/dark-orb.gif",
+   "durationMs": 800,
+   "peakFrame": 3,
+   "moves": [
+    "Dark Pulse (orb)",
+    "Shadow-style orb"
+   ]
+  },
+  {
+   "id": "steel-beam",
+   "name": "Flash Cannon",
+   "element": "steel",
+   "kind": "beam",
+   "frameW": 192,
+   "frameH": 64,
+   "frames": 40,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    10,
+    32
+   ],
+   "layer": "front",
+   "notes": "Light gathers at the mouth, then a wide hard-edged silver beam with a specular stripe, metal flakes, white star at the target.",
+   "ground": 54,
+   "material": "emissive",
+   "palette": [
+    "#262438",
+    "#474a66",
+    "#7a8398",
+    "#aebac8",
+    "#eee9dc",
+    "#ffffff"
+   ],
+   "refs": [
+    "LG-15"
+   ],
+   "sheet": {
+    "image": "fx/steel-beam.png",
+    "columns": 5,
+    "rows": 8,
+    "width": 960,
+    "height": 512
+   },
+   "light": {
+    "image": "fx/steel-beam.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 5,
+    "rows": 8
+   },
+   "gif": "fx/steel-beam.gif",
+   "durationMs": 1333,
+   "peakFrame": 23,
+   "battle": {
+    "hitFrame": 13,
+    "hitStopMs": 60,
+    "shakePx": 2
+   },
+   "moves": [
+    "Flash Cannon"
+   ]
+  },
+  {
+   "id": "steel-metal-spark",
+   "name": "Metal Clang",
+   "element": "steel",
+   "kind": "impact",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 40,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    64
+   ],
+   "layer": "front",
+   "notes": "Silver strike arc, two-frame white star clang, a shower of orange sparks off metal arcing down and bouncing.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#262438",
+    "#474a66",
+    "#7a8398",
+    "#aebac8",
+    "#eee9dc",
+    "#ffffff"
+   ],
+   "refs": [
+    "NG-10",
+    "LG-15",
+    "OG-16"
+   ],
+   "sheet": {
+    "image": "fx/steel-metal-spark.png",
+    "columns": 8,
+    "rows": 5,
+    "width": 1024,
+    "height": 480
+   },
+   "light": {
+    "image": "fx/steel-metal-spark.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 5
+   },
+   "gif": "fx/steel-metal-spark.gif",
+   "durationMs": 1333,
+   "peakFrame": 0,
+   "battle": {
+    "hitFrame": 0,
+    "hitStopMs": 60,
+    "shakePx": 2
+   },
+   "moves": [
+    "Metal Claw (hit)"
+   ]
+  },
+  {
+   "id": "steel-iron-spikes",
+   "name": "Iron Spikes",
+   "element": "steel",
+   "kind": "area",
+   "frameW": 160,
+   "frameH": 96,
+   "frames": 45,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    80,
+    86
+   ],
+   "layer": "front",
+   "notes": "Thin mirror-shaded steel blades shoot up in sequence, a glint runs up each, then they retract cleanly.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#262438",
+    "#474a66",
+    "#7a8398",
+    "#aebac8",
+    "#eee9dc",
+    "#ffffff"
+   ],
+   "refs": [
+    "OG-16"
+   ],
+   "sheet": {
+    "image": "fx/steel-iron-spikes.png",
+    "columns": 6,
+    "rows": 8,
+    "width": 960,
+    "height": 768
+   },
+   "light": {
+    "image": "fx/steel-iron-spikes.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 6,
+    "rows": 8
+   },
+   "gif": "fx/steel-iron-spikes.gif",
+   "durationMs": 1500,
+   "peakFrame": 30,
+   "battle": {
+    "hitFrame": 2,
+    "hitStopMs": 60,
+    "shakePx": 2
+   },
+   "moves": [
+    "Steelsurge (G-Max)",
+    "steel spikes from the ground"
+   ]
+  },
+  {
+   "id": "steel-slash",
+   "name": "Iron Tail",
+   "element": "steel",
+   "kind": "impact",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 24,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    64
+   ],
+   "layer": "front",
+   "notes": "One heavy polished-metal arc swings down with motion smears, clang star and orange sparks.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#262438",
+    "#474a66",
+    "#7a8398",
+    "#aebac8",
+    "#eee9dc",
+    "#ffffff"
+   ],
+   "refs": [
+    "NG-10",
+    "LG-15",
+    "OG-16"
+   ],
+   "sheet": {
+    "image": "fx/steel-slash.png",
+    "columns": 8,
+    "rows": 3,
+    "width": 1024,
+    "height": 288
+   },
+   "light": {
+    "image": "fx/steel-slash.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 3
+   },
+   "gif": "fx/steel-slash.gif",
+   "durationMs": 800,
+   "peakFrame": 4,
+   "battle": {
+    "hitFrame": 4,
+    "hitStopMs": 60,
+    "shakePx": 2
+   },
+   "moves": [
+    "Iron Tail"
+   ]
+  },
+  {
+   "id": "fairy-moon-orb",
+   "name": "Moonblast",
+   "element": "fairy",
+   "kind": "projectile",
+   "frameW": 96,
+   "frameH": 48,
+   "frames": 24,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    80,
+    24
+   ],
+   "layer": "front",
+   "notes": "Pale pink full-moon disc with soft craters and a lit rim, sparkles orbiting and trailing.",
+   "ground": 38,
+   "material": "emissive",
+   "palette": [
+    "#450e4a",
+    "#a82d91",
+    "#f070bb",
+    "#ff9cca",
+    "#ffd0e2",
+    "#ffffff"
+   ],
+   "refs": [
+    "LG-07",
+    "DA-15"
+   ],
+   "sheet": {
+    "image": "fx/fairy-moon-orb.png",
+    "columns": 10,
+    "rows": 3,
+    "width": 960,
+    "height": 144
+   },
+   "light": {
+    "image": "fx/fairy-moon-orb.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 3
+   },
+   "gif": "fx/fairy-moon-orb.gif",
+   "durationMs": 800,
+   "peakFrame": 12,
+   "moves": [
+    "Moonblast"
+   ]
+  },
+  {
+   "id": "fairy-sparkle-burst",
+   "name": "Charm Burst",
+   "element": "fairy",
+   "kind": "impact",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 40,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    64
+   ],
+   "layer": "front",
+   "notes": "Soft pink ring pops, hearts burst out and float up wobbling, 4-point sparkles twinkle (Disarming Voice / Charm).",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#450e4a",
+    "#a82d91",
+    "#f070bb",
+    "#ff9cca",
+    "#ffd0e2",
+    "#ffffff"
+   ],
+   "refs": [
+    "LG-07",
+    "LG-08",
+    "DA-14"
+   ],
+   "sheet": {
+    "image": "fx/fairy-sparkle-burst.png",
+    "columns": 8,
+    "rows": 5,
+    "width": 1024,
+    "height": 480
+   },
+   "light": {
+    "image": "fx/fairy-sparkle-burst.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 5
+   },
+   "gif": "fx/fairy-sparkle-burst.gif",
+   "durationMs": 1333,
+   "peakFrame": 10,
+   "battle": {
+    "hitFrame": 0,
+    "hitStopMs": 50,
+    "shakePx": 1
+   },
+   "moves": [
+    "Disarming Voice",
+    "Charm"
+   ]
+  },
+  {
+   "id": "fairy-ring-aura",
+   "name": "Moonlight",
+   "element": "fairy",
+   "kind": "aura",
+   "frameW": 64,
+   "frameH": 96,
+   "frames": 30,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    32,
+    86
+   ],
+   "layer": "front",
+   "notes": "Crescent moon above the unit, a see-through column of moonlight, sparkles circling the feet.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#450e4a",
+    "#a82d91",
+    "#f070bb",
+    "#ff9cca",
+    "#ffd0e2",
+    "#ffffff"
+   ],
+   "refs": [
+    "DA-14"
+   ],
+   "sheet": {
+    "image": "fx/fairy-ring-aura.png",
+    "columns": 16,
+    "rows": 2,
+    "width": 1024,
+    "height": 192
+   },
+   "light": {
+    "image": "fx/fairy-ring-aura.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 2
+   },
+   "gif": "fx/fairy-ring-aura.gif",
+   "durationMs": 1000,
+   "peakFrame": 3,
+   "moves": [
+    "Moonlight",
+    "Fairy Wind"
+   ]
+  },
+  {
+   "id": "hit-spark",
+   "name": "Hit Spark",
+   "element": "normal",
+   "kind": "impact",
+   "frameW": 64,
+   "frameH": 64,
+   "frames": 12,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    32,
+    32
+   ],
+   "layer": "front",
+   "notes": "Tackle contact: small white-yellow 5-point star, 4 flick lines, 400 ms.",
+   "ground": 56,
+   "material": "emissive",
+   "palette": [
+    "#3c384a",
+    "#7c788e",
+    "#b5b4c4",
+    "#eae7de",
+    "#faf7f1",
+    "#ffffff"
+   ],
+   "refs": [
+    "RC-01",
+    "RC-02",
+    "RC-03"
+   ],
+   "sheet": {
+    "image": "fx/hit-spark.png",
+    "columns": 12,
+    "rows": 1,
+    "width": 768,
+    "height": 64
+   },
+   "light": {
+    "image": "fx/hit-spark.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 12,
+    "rows": 1
+   },
+   "gif": "fx/hit-spark.gif",
+   "durationMs": 400,
+   "peakFrame": 0,
+   "battle": {
+    "hitFrame": 0,
+    "hitStopMs": 40,
+    "shakePx": 1
+   },
+   "moves": [
+    "Tackle",
+    "Scratch",
+    "Pound"
+   ],
+   "contact": {
+    "windupFrames": 3,
+    "dashFrames": 5,
+    "returnFrames": 8,
+    "arcPx": 0,
+    "contactFrame": 0
+   }
+  },
+  {
+   "id": "crit-hit",
+   "name": "Critical Hit",
+   "element": "normal",
+   "kind": "impact",
+   "frameW": 128,
+   "frameH": 96,
+   "frames": 24,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    64,
+    64
+   ],
+   "layer": "front",
+   "notes": "Two-beat crit: big jagged burst, then a second pop.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#4a0f02",
+    "#9a3700",
+    "#e09020",
+    "#ffdb40",
+    "#fff490",
+    "#ffffff"
+   ],
+   "refs": [
+    "RC-01",
+    "RC-05",
+    "RC-06"
+   ],
+   "sheet": {
+    "image": "fx/crit-hit.png",
+    "columns": 8,
+    "rows": 3,
+    "width": 1024,
+    "height": 288
+   },
+   "light": {
+    "image": "fx/crit-hit.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 8,
+    "rows": 3
+   },
+   "gif": "fx/crit-hit.gif",
+   "durationMs": 800,
+   "peakFrame": 8,
+   "battle": {
+    "hitFrame": 0,
+    "hitStopMs": 120,
+    "shakePx": 4
+   },
+   "moves": [
+    "critical hit"
+   ]
+  },
+  {
+   "id": "crit-cutin",
+   "name": "Crit Cut-in",
+   "element": "normal",
+   "kind": "system",
+   "frameW": 160,
+   "frameH": 96,
+   "frames": 8,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    0,
+    0
+   ],
+   "layer": "screen",
+   "notes": "Opaque screen plate with tapered speed lines for a few frames on crits and K.O.s.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#3c384a",
+    "#7c788e",
+    "#b5b4c4",
+    "#eae7de",
+    "#faf7f1",
+    "#ffffff"
+   ],
+   "refs": [
+    "RC-01",
+    "RC-05",
+    "RC-06"
+   ],
+   "sheet": {
+    "image": "fx/crit-cutin.png",
+    "columns": 6,
+    "rows": 2,
+    "width": 960,
+    "height": 192
+   },
+   "light": {
+    "image": "fx/crit-cutin.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 6,
+    "rows": 2
+   },
+   "gif": "fx/crit-cutin.gif",
+   "durationMs": 267,
+   "peakFrame": 1,
+   "moves": [
+    "critical hit (cut-in)"
+   ]
+  },
+  {
+   "id": "miss",
+   "name": "Miss",
+   "element": "normal",
+   "kind": "system",
+   "frameW": 64,
+   "frameH": 96,
+   "frames": 24,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    32,
+    86
+   ],
+   "layer": "front",
+   "notes": "After-images slide off, dust, MISS pops.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#3c384a",
+    "#7c788e",
+    "#b5b4c4",
+    "#eae7de",
+    "#faf7f1",
+    "#ffffff"
+   ],
+   "refs": [
+    "RB-05",
+    "RB-10",
+    "BS-02"
+   ],
+   "sheet": {
+    "image": "fx/miss.png",
+    "columns": 16,
+    "rows": 2,
+    "width": 1024,
+    "height": 192
+   },
+   "light": {
+    "image": "fx/miss.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 2
+   },
+   "gif": "fx/miss.gif",
+   "durationMs": 800,
+   "peakFrame": 6,
+   "moves": [
+    "miss / dodge"
+   ]
+  },
+  {
+   "id": "shield",
+   "name": "Shield Dome",
+   "element": "steel",
+   "kind": "buff",
+   "frameW": 96,
+   "frameH": 96,
+   "frames": 30,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    48,
+    86
+   ],
+   "layer": "front",
+   "notes": "Broken shimmering barrier edge, hex glints, motes sliding along it.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#050a48",
+    "#0d358a",
+    "#2e8cd0",
+    "#68e0f0",
+    "#bcfffc",
+    "#ffffff"
+   ],
+   "refs": [
+    "RC-13"
+   ],
+   "sheet": {
+    "image": "fx/shield.png",
+    "columns": 10,
+    "rows": 3,
+    "width": 960,
+    "height": 288
+   },
+   "light": {
+    "image": "fx/shield.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 3
+   },
+   "gif": "fx/shield.gif",
+   "durationMs": 1000,
+   "peakFrame": 16,
+   "moves": [
+    "Light Screen",
+    "Reflect",
+    "Protect"
+   ]
+  },
+  {
+   "id": "heal",
+   "name": "Heal",
+   "element": "grass",
+   "kind": "buff",
+   "frameW": 64,
+   "frameH": 96,
+   "frames": 30,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    32,
+    86
+   ],
+   "layer": "front",
+   "notes": "Plus glyphs and sparkles rise.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#09373a",
+    "#117a5f",
+    "#3cc075",
+    "#7ef085",
+    "#d3ffc0",
+    "#ffffff"
+   ],
+   "refs": [
+    "RC-03",
+    "RB-12",
+    "BS-09"
+   ],
+   "sheet": {
+    "image": "fx/heal.png",
+    "columns": 16,
+    "rows": 2,
+    "width": 1024,
+    "height": 192
+   },
+   "light": {
+    "image": "fx/heal.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 2
+   },
+   "gif": "fx/heal.gif",
+   "durationMs": 1000,
+   "peakFrame": 29,
+   "moves": [
+    "Recover",
+    "Synthesis",
+    "Softboiled"
+   ]
+  },
+  {
+   "id": "stat-up",
+   "name": "Stat Up",
+   "element": "normal",
+   "kind": "buff",
+   "frameW": 64,
+   "frameH": 96,
+   "frames": 30,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    32,
+    86
+   ],
+   "layer": "front",
+   "notes": "Chevrons and streaks flow up.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#3a0422",
+    "#8a0635",
+    "#d82847",
+    "#ff645a",
+    "#ffb9a0",
+    "#ffffff"
+   ],
+   "refs": [
+    "RC-01",
+    "RC-02",
+    "RC-17"
+   ],
+   "sheet": {
+    "image": "fx/stat-up.png",
+    "columns": 16,
+    "rows": 2,
+    "width": 1024,
+    "height": 192
+   },
+   "light": {
+    "image": "fx/stat-up.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 2
+   },
+   "gif": "fx/stat-up.gif",
+   "durationMs": 1000,
+   "peakFrame": 25,
+   "moves": [
+    "Swords Dance",
+    "Growth",
+    "Agility"
+   ]
+  },
+  {
+   "id": "stat-down",
+   "name": "Stat Down",
+   "element": "normal",
+   "kind": "debuff",
+   "frameW": 64,
+   "frameH": 96,
+   "frames": 30,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    32,
+    86
+   ],
+   "layer": "front",
+   "notes": "Chevrons and streaks sink.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#110548",
+    "#0f0d9a",
+    "#3456e0",
+    "#6aa5ff",
+    "#b4deff",
+    "#ffffff"
+   ],
+   "refs": [
+    "RC-14",
+    "LG-11",
+    "DA-17"
+   ],
+   "sheet": {
+    "image": "fx/stat-down.png",
+    "columns": 16,
+    "rows": 2,
+    "width": 1024,
+    "height": 192
+   },
+   "light": {
+    "image": "fx/stat-down.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 2
+   },
+   "gif": "fx/stat-down.gif",
+   "durationMs": 1000,
+   "peakFrame": 12,
+   "moves": [
+    "Growl",
+    "Tail Whip",
+    "Leer"
+   ]
+  },
+  {
+   "id": "status-burn",
+   "name": "Burn",
+   "element": "fire",
+   "kind": "status",
+   "frameW": 64,
+   "frameH": 96,
+   "frames": 30,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    32,
+    86
+   ],
+   "layer": "front",
+   "notes": "Small flames and embers on the body.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#4a0921",
+    "#a80920",
+    "#e8461c",
+    "#ffa72e",
+    "#ffef5c",
+    "#fffac9"
+   ],
+   "refs": [
+    "BS-07",
+    "LG-03"
+   ],
+   "sheet": {
+    "image": "fx/status-burn.png",
+    "columns": 16,
+    "rows": 2,
+    "width": 1024,
+    "height": 192
+   },
+   "light": {
+    "image": "fx/status-burn.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 2
+   },
+   "gif": "fx/status-burn.gif",
+   "durationMs": 1000,
+   "peakFrame": 26,
+   "moves": [
+    "burn status"
+   ]
+  },
+  {
+   "id": "status-poison",
+   "name": "Poison",
+   "element": "poison",
+   "kind": "status",
+   "frameW": 64,
+   "frameH": 96,
+   "frames": 30,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    32,
+    86
+   ],
+   "layer": "front",
+   "notes": "Purple bubbles rise off the unit and pop, drips, a sickly puddle at the feet.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#160d38",
+    "#411978",
+    "#8a40b8",
+    "#cb6ee0",
+    "#f6a8f8",
+    "#ffe8fc"
+   ],
+   "refs": [
+    "NG-01",
+    "NG-03",
+    "NG-16"
+   ],
+   "sheet": {
+    "image": "fx/status-poison.png",
+    "columns": 16,
+    "rows": 2,
+    "width": 1024,
+    "height": 192
+   },
+   "light": {
+    "image": "fx/status-poison.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 2
+   },
+   "gif": "fx/status-poison.gif",
+   "durationMs": 1000,
+   "peakFrame": 16,
+   "moves": [
+    "poison status"
+   ]
+  },
+  {
+   "id": "status-paralysis",
+   "name": "Paralysis",
+   "element": "electric",
+   "kind": "status",
+   "frameW": 64,
+   "frameH": 96,
+   "frames": 30,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    32,
+    86
+   ],
+   "layer": "front",
+   "notes": "Tiny bolts and sparks, off-beat every third frame.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#4a1000",
+    "#b04a00",
+    "#f2b114",
+    "#ffed4a",
+    "#fff6a8",
+    "#ffffff"
+   ],
+   "refs": [],
+   "sheet": {
+    "image": "fx/status-paralysis.png",
+    "columns": 16,
+    "rows": 2,
+    "width": 1024,
+    "height": 192
+   },
+   "light": {
+    "image": "fx/status-paralysis.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 2
+   },
+   "gif": "fx/status-paralysis.gif",
+   "durationMs": 1000,
+   "peakFrame": 21,
+   "moves": [
+    "paralysis status"
+   ]
+  },
+  {
+   "id": "status-sleep",
+   "name": "Sleep",
+   "element": "normal",
+   "kind": "status",
+   "frameW": 64,
+   "frameH": 96,
+   "frames": 28,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    32,
+    86
+   ],
+   "layer": "front",
+   "notes": "Z glyphs drift up and grow.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#110548",
+    "#0f0d9a",
+    "#3456e0",
+    "#6aa5ff",
+    "#b4deff",
+    "#ffffff"
+   ],
+   "refs": [
+    "RC-06",
+    "RC-09",
+    "RC-11"
+   ],
+   "sheet": {
+    "image": "fx/status-sleep.png",
+    "columns": 16,
+    "rows": 2,
+    "width": 1024,
+    "height": 192
+   },
+   "light": {
+    "image": "fx/status-sleep.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 2
+   },
+   "gif": "fx/status-sleep.gif",
+   "durationMs": 933,
+   "peakFrame": 11,
+   "moves": [
+    "sleep status"
+   ]
+  },
+  {
+   "id": "status-freeze",
+   "name": "Freeze",
+   "element": "ice",
+   "kind": "status",
+   "frameW": 64,
+   "frameH": 96,
+   "frames": 30,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    32,
+    86
+   ],
+   "layer": "front",
+   "notes": "A faceted see-through ice shell over the lower body, a glint sweeping across, frost specks.",
+   "ground": 86,
+   "material": "material",
+   "palette": [
+    "#131a5e",
+    "#2c53b0",
+    "#6fb6e8",
+    "#a8edff",
+    "#dcfffe",
+    "#ffffff"
+   ],
+   "refs": [
+    "RC-08",
+    "RC-12",
+    "RC-13"
+   ],
+   "sheet": {
+    "image": "fx/status-freeze.png",
+    "columns": 16,
+    "rows": 2,
+    "width": 1024,
+    "height": 192
+   },
+   "light": {
+    "image": "fx/status-freeze.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 2
+   },
+   "gif": "fx/status-freeze.gif",
+   "durationMs": 1000,
+   "peakFrame": 1,
+   "moves": [
+    "freeze status"
+   ]
+  },
+  {
+   "id": "status-confusion",
+   "name": "Confused",
+   "element": "normal",
+   "kind": "status",
+   "frameW": 64,
+   "frameH": 96,
+   "frames": 30,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    32,
+    86
+   ],
+   "layer": "front",
+   "notes": "Three tiny stars circle above the head with trails.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#4a0f02",
+    "#9a3700",
+    "#e09020",
+    "#ffdb40",
+    "#fff490",
+    "#ffffff"
+   ],
+   "refs": [
+    "RB-08"
+   ],
+   "sheet": {
+    "image": "fx/status-confusion.png",
+    "columns": 16,
+    "rows": 2,
+    "width": 1024,
+    "height": 192
+   },
+   "light": {
+    "image": "fx/status-confusion.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 2
+   },
+   "gif": "fx/status-confusion.gif",
+   "durationMs": 1000,
+   "peakFrame": 2,
+   "moves": [
+    "confusion status"
+   ]
+  },
+  {
+   "id": "faint-vanish",
+   "name": "Faint Vanish",
+   "element": "normal",
+   "kind": "system",
+   "frameW": 64,
+   "frameH": 96,
+   "frames": 36,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    32,
+    86
+   ],
+   "layer": "front",
+   "notes": "Dust puff and rising motes; play over the faint animation.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#3c384a",
+    "#7c788e",
+    "#b5b4c4",
+    "#eae7de",
+    "#faf7f1",
+    "#ffffff"
+   ],
+   "refs": [
+    "RC-01",
+    "RC-03",
+    "RC-06"
+   ],
+   "sheet": {
+    "image": "fx/faint-vanish.png",
+    "columns": 16,
+    "rows": 3,
+    "width": 1024,
+    "height": 288
+   },
+   "light": {
+    "image": "fx/faint-vanish.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 3
+   },
+   "gif": "fx/faint-vanish.gif",
+   "durationMs": 1200,
+   "peakFrame": 16,
+   "moves": [
+    "fainting"
+   ]
+  },
+  {
+   "id": "level-up",
+   "name": "Level Up",
+   "element": "normal",
+   "kind": "system",
+   "frameW": 64,
+   "frameH": 96,
+   "frames": 45,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    32,
+    86
+   ],
+   "layer": "front",
+   "notes": "Light flash, rising streaks and stars, LV UP stamp.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#4a0f02",
+    "#9a3700",
+    "#e09020",
+    "#ffdb40",
+    "#fff490",
+    "#ffffff"
+   ],
+   "refs": [
+    "RC-15",
+    "RB-01",
+    "RB-13"
+   ],
+   "sheet": {
+    "image": "fx/level-up.png",
+    "columns": 16,
+    "rows": 3,
+    "width": 1024,
+    "height": 288
+   },
+   "light": {
+    "image": "fx/level-up.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 3
+   },
+   "gif": "fx/level-up.gif",
+   "durationMs": 1500,
+   "peakFrame": 17,
+   "moves": [
+    "level up (not a move)"
+   ]
+  },
+  {
+   "id": "evolve-glow",
+   "name": "Evolve Glow",
+   "element": "normal",
+   "kind": "system",
+   "frameW": 64,
+   "frameH": 96,
+   "frames": 60,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    32,
+    86
+   ],
+   "layer": "front",
+   "notes": "Silhouette beats white faster and faster in rising light, ends in a flash.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#3c384a",
+    "#7c788e",
+    "#b5b4c4",
+    "#eae7de",
+    "#faf7f1",
+    "#ffffff"
+   ],
+   "refs": [
+    "RC-15",
+    "RB-13",
+    "BS-13"
+   ],
+   "sheet": {
+    "image": "fx/evolve-glow.png",
+    "columns": 16,
+    "rows": 4,
+    "width": 1024,
+    "height": 384
+   },
+   "light": {
+    "image": "fx/evolve-glow.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 4
+   },
+   "gif": "fx/evolve-glow.gif",
+   "durationMs": 2000,
+   "peakFrame": 32,
+   "moves": [
+    "evolution (not a move)"
+   ]
+  },
+  {
+   "id": "recall-beam",
+   "name": "Recall Beam",
+   "element": "normal",
+   "kind": "system",
+   "frameW": 64,
+   "frameH": 96,
+   "frames": 36,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    32,
+    86
+   ],
+   "layer": "front",
+   "notes": "Jittering red beam; unit turns red, shrinks and lifts away in motes.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#3a0422",
+    "#8a0635",
+    "#d82847",
+    "#ff645a",
+    "#ffb9a0",
+    "#ffffff"
+   ],
+   "refs": [
+    "RC-02",
+    "RB-14",
+    "NG-06"
+   ],
+   "sheet": {
+    "image": "fx/recall-beam.png",
+    "columns": 16,
+    "rows": 3,
+    "width": 1024,
+    "height": 288
+   },
+   "light": {
+    "image": "fx/recall-beam.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 3
+   },
+   "gif": "fx/recall-beam.gif",
+   "durationMs": 1200,
+   "peakFrame": 0,
+   "moves": [
+    "return to the ball (not a move)"
+   ]
+  },
+  {
+   "id": "send-out",
+   "name": "Send-out Burst",
+   "element": "normal",
+   "kind": "system",
+   "frameW": 64,
+   "frameH": 96,
+   "frames": 30,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    32,
+    86
+   ],
+   "layer": "front",
+   "notes": "Light flash and stars bursting as a unit appears.",
+   "ground": 86,
+   "material": "emissive",
+   "palette": [
+    "#3c384a",
+    "#7c788e",
+    "#b5b4c4",
+    "#eae7de",
+    "#faf7f1",
+    "#ffffff"
+   ],
+   "refs": [
+    "RC-02",
+    "RC-10",
+    "BS-08"
+   ],
+   "sheet": {
+    "image": "fx/send-out.png",
+    "columns": 16,
+    "rows": 2,
+    "width": 1024,
+    "height": 192
+   },
+   "light": {
+    "image": "fx/send-out.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 2
+   },
+   "gif": "fx/send-out.gif",
+   "durationMs": 1000,
+   "peakFrame": 5,
+   "moves": [
+    "send-out (not a move)"
+   ]
+  },
+  {
+   "id": "charge-up",
+   "name": "Charge Up",
+   "element": "normal",
+   "kind": "buff",
+   "frameW": 64,
+   "frameH": 64,
+   "frames": 24,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    32,
+    32
+   ],
+   "layer": "front",
+   "notes": "Streaks spiral into a flickering core with growing light.",
+   "ground": 56,
+   "material": "emissive",
+   "palette": [
+    "#4a0f02",
+    "#9a3700",
+    "#e09020",
+    "#ffdb40",
+    "#fff490",
+    "#ffffff"
+   ],
+   "refs": [
+    "RC-03",
+    "RC-14",
+    "RB-11"
+   ],
+   "sheet": {
+    "image": "fx/charge-up.png",
+    "columns": 16,
+    "rows": 2,
+    "width": 1024,
+    "height": 128
+   },
+   "light": {
+    "image": "fx/charge-up.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 2
+   },
+   "gif": "fx/charge-up.gif",
+   "durationMs": 800,
+   "peakFrame": 20,
+   "moves": [
+    "Solar Beam / Sky Attack / Skull Bash charge"
+   ]
+  },
+  {
+   "id": "unit-idle",
+   "name": "Idle Bob",
+   "element": "normal",
+   "kind": "unit",
+   "frameW": 64,
+   "frameH": 64,
+   "frames": 24,
+   "fps": 30,
+   "loop": true,
+   "anchor": [
+    32,
+    56
+   ],
+   "layer": "front",
+   "notes": "Breathing squash/stretch, blink.",
+   "ground": 56,
+   "material": "emissive",
+   "palette": [
+    "#1c1a24",
+    "#4a4858",
+    "#77758a",
+    "#a7a5b8",
+    "#d4d2e0",
+    "#f4f3f8"
+   ],
+   "refs": [
+    "RC-11",
+    "RB-01",
+    "RB-08"
+   ],
+   "sheet": {
+    "image": "fx/unit-idle.png",
+    "columns": 16,
+    "rows": 2,
+    "width": 1024,
+    "height": 128
+   },
+   "light": {
+    "image": "fx/unit-idle.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 2
+   },
+   "gif": "fx/unit-idle.gif",
+   "durationMs": 800,
+   "peakFrame": 14,
+   "moves": [
+    "idle (not a move)"
+   ]
+  },
+  {
+   "id": "unit-lunge",
+   "name": "Attack Lunge",
+   "element": "normal",
+   "kind": "unit",
+   "frameW": 96,
+   "frameH": 64,
+   "frames": 30,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    22,
+    56
+   ],
+   "layer": "front",
+   "notes": "Crouch wind-up held 7f, dash 2f with smear ghosts, contact freeze 4f, recover.",
+   "ground": 56,
+   "material": "emissive",
+   "palette": [
+    "#1c1a24",
+    "#4a4858",
+    "#77758a",
+    "#a7a5b8",
+    "#d4d2e0",
+    "#f4f3f8"
+   ],
+   "refs": [
+    "RB-02",
+    "RB-06",
+    "RB-10"
+   ],
+   "sheet": {
+    "image": "fx/unit-lunge.png",
+    "columns": 10,
+    "rows": 3,
+    "width": 960,
+    "height": 192
+   },
+   "light": {
+    "image": "fx/unit-lunge.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 10,
+    "rows": 3
+   },
+   "gif": "fx/unit-lunge.gif",
+   "durationMs": 1000,
+   "peakFrame": 8,
+   "battle": {
+    "hitFrame": 9
+   },
+   "moves": [
+    "Tackle",
+    "Take Down (the user dashes)"
+   ]
+  },
+  {
+   "id": "unit-recoil",
+   "name": "Hit Recoil",
+   "element": "normal",
+   "kind": "unit",
+   "frameW": 64,
+   "frameH": 64,
+   "frames": 24,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    32,
+    56
+   ],
+   "layer": "front",
+   "notes": "3 white frames, 3 frozen frames, knockback with shake, blinks, settle.",
+   "ground": 56,
+   "material": "emissive",
+   "palette": [
+    "#1c1a24",
+    "#4a4858",
+    "#77758a",
+    "#a7a5b8",
+    "#d4d2e0",
+    "#f4f3f8"
+   ],
+   "refs": [
+    "RC-03",
+    "RC-08",
+    "RB-01"
+   ],
+   "sheet": {
+    "image": "fx/unit-recoil.png",
+    "columns": 16,
+    "rows": 2,
+    "width": 1024,
+    "height": 128
+   },
+   "light": {
+    "image": "fx/unit-recoil.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 2
+   },
+   "gif": "fx/unit-recoil.gif",
+   "durationMs": 800,
+   "peakFrame": 12,
+   "battle": {
+    "hitFrame": 0
+   },
+   "moves": [
+    "being hit"
+   ]
+  },
+  {
+   "id": "unit-faint",
+   "name": "Faint",
+   "element": "normal",
+   "kind": "unit",
+   "frameW": 64,
+   "frameH": 64,
+   "frames": 36,
+   "fps": 30,
+   "loop": false,
+   "anchor": [
+    32,
+    56
+   ],
+   "layer": "front",
+   "notes": "Wobble, flatten, dissolve.",
+   "ground": 56,
+   "material": "emissive",
+   "palette": [
+    "#1c1a24",
+    "#4a4858",
+    "#77758a",
+    "#a7a5b8",
+    "#d4d2e0",
+    "#f4f3f8"
+   ],
+   "refs": [
+    "RC-01",
+    "RC-03",
+    "RC-06"
+   ],
+   "sheet": {
+    "image": "fx/unit-faint.png",
+    "columns": 16,
+    "rows": 3,
+    "width": 1024,
+    "height": 192
+   },
+   "light": {
+    "image": "fx/unit-faint.light.png",
+    "blend": "additive",
+    "premultiplied": true,
+    "columns": 16,
+    "rows": 3
+   },
+   "gif": "fx/unit-faint.gif",
+   "durationMs": 1200,
+   "peakFrame": 0,
+   "moves": [
+    "fainting"
+   ]
+  }
+ ]
+}
