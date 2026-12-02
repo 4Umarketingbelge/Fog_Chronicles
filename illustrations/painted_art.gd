@@ -22,6 +22,8 @@ const VILLAGERS := {
 	"merchant": 3, "peddler": 3, "caravan": 3, "hunter": 4, "traveler": 4, "miner": 4,
 	"smith": 4, "gate": 5, "commander": 5, "fisher": 6, "kid": 7,
 }
+const VYAZYNKA_RESIDENTS := ["beekeeper", "potter", "mage"]
+const REGIONAL_RESIDENTS := ["ferryman", "forester", "miller", "surveyor", "archivist", "lamplighter", "weaver", "stargazer"]
 const PROPS := {"tree": 0, "pine": 1, "red_house": 2, "blue_house": 3, "green_house": 4, "tower": 5,
 	"crystal": 6, "chest": 7}
 const WEAPONS := {"stick": 0, "sword": 1, "axe": 2, "staff": 3, "dagger": 4, "spear": 5, "bow": 6}
@@ -155,6 +157,12 @@ func portrait(expr: String) -> Texture2D:
 
 
 func npc(id: String) -> Texture2D:
+	var local := VYAZYNKA_RESIDENTS.find(id)
+	if local >= 0:
+		return sprite("villager_vyazynka:%d" % local, "villagers_vyazynka", local, 3, 1)
+	var regional := REGIONAL_RESIDENTS.find(id)
+	if regional >= 0:
+		return sprite("villager_regional:%d" % regional, "villagers_regions", regional, 4, 2)
 	var index: int = VILLAGERS.get(id.rstrip("234"), 4)
 	return sprite("npc:%d" % index, "villagers", index, 4, 2)
 

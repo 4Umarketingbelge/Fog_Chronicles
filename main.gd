@@ -3,6 +3,8 @@ extends Node2D
 
 const ArtScript = preload("res://art.gd")
 const PaintedArt = preload("res://illustrations/painted_art.gd")
+const SetAppearance = preload("res://illustrations/set_appearance.gd")
+const Minimap = preload("res://illustrations/minimap.gd")
 const MagicAnimation = preload("res://illustrations/magic_animation.gd")
 const MusicScript = preload("res://music.gd")
 const CineScript = preload("res://cine.gd")
@@ -81,6 +83,7 @@ var banner_t := -10.0
 var time_mode := 0
 var toast := ""
 var toast_t := -10.0
+var toast_achievement := ""
 
 # герой
 var lvl := 1
@@ -133,6 +136,7 @@ var vfx_tex := {}
 var fxlight: Node2D
 var post_mat: ShaderMaterial
 var painted := PaintedArt.new()
+var wardrobe := SetAppearance.new()
 var magic_animation := MagicAnimation.new()
 var title_font: SystemFont
 var dissolver: Sprite2D
@@ -149,7 +153,7 @@ var fog_cache := {}
 var lunge_t := -10.0
 var elunge_t := -10.0
 var cast_t := -10.0
-var minimap_tex: Texture2D
+var minimap := Minimap.new()
 var spells: Array = ["spark"]
 var schools: Array = []
 var stash := {}
@@ -699,6 +703,7 @@ func mask(x: int, y: int, same: String) -> int:
 
 
 func compute_keys() -> void:
+	minimap.texture = null
 	keys = []
 	for y in MH:
 		var row := []
@@ -912,6 +917,9 @@ func set_npcs() -> void:
 	]
 	if not flags.has("ashlord"):
 		npcs.append(mk_npc("ashlord", Vector2i(150, 35), {"mon": "ashlord", "size": 32}, talk_ashlord))
+	for id in D.AMBIENT_NPCS:
+		var resident: Array = D.AMBIENT_NPCS[id]
+		npcs.append(mk_npc(id, resident[0], {}, func(): say("%s: %s" % [D.NPC_NAMES[id], resident[1]])))
 	for pid in PEDDLERS:
 		if PEDDLERS[pid]["east"] and not east_open():
 			continue
@@ -986,7 +994,7 @@ func max_hp() -> int:
 
 
 func max_mp() -> int:
-	return 4 + stat("int") * 3 + lvl
+	return 4 + stat("int") * 3 + lvl + gsum("mp")
 
 
 func pet() -> Dictionary:
@@ -1221,6 +1229,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 
 func show_toast(s: String) -> void:
 	toast = s
+	toast_achievement = ""
 	toast_t = t
 
 
@@ -4097,11 +4106,24 @@ func _draw() -> void:
 		draw_dialog()
 	elif not choice.is_empty():
 		draw_choice()
-	if t - toast_t < 2.0:
-		var w := font.get_string_size(toast, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 14
-		var ty := 30.0 if state == WORLD else 6.0
-		box(Rect2((VW - w) / 2, ty, w, 15))
-		txt(Vector2(0, ty + 11), toast, 8, INK, HORIZONTAL_ALIGNMENT_CENTER, VW)
+	if toast != "" and t >= toast_t and t - toast_t < 2.0:
+		if toast_achievement != "":
+			draw_achievement_toast()
+		else:
+			var w := font.get_string_size(toast, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x + 14
+			var ty := 30.0 if state == WORLD else 6.0
+			box(Rect2((VW - w) / 2, ty, w, 15))
+			txt(Vector2(0, ty + 11), toast, 8, INK, HORIZONTAL_ALIGNMENT_CENTER, VW)
+
+
+func draw_achievement_toast() -> void:
+	var lift := sin(clampf((t - toast_t) / 0.18, 0.0, 1.0) * PI / 2.0)
+	var y := 67.0 + (1.0 - lift) * 5.0
+	var frame := Rect2(93, y, 134, 27)
+	box(frame)
+	cine_lib.medal(self, Vector2(108, y + 13.5), 7.5, cine_lib.GILT)
+	txt(Vector2(120, y + 10), "Достижение  ·  +20 монет", 6, Color("#765038"))
+	txt(Vector2(120, y + 21), toast_achievement, 8, INK, HORIZONTAL_ALIGNMENT_LEFT, 101)
 
 
 func draw_dialog() -> void:
@@ -4314,14 +4336,18 @@ func draw_painted_house(house: Dictionary, camera: Vector2) -> void:
 	draw_texture_rect(sprite, Rect2(bottom - Vector2(0, width + 5), Vector2(width, width + 5)), false)
 
 
-func draw_walking(sprite: Texture2D, feet: Vector2, flip: bool, step: float, hop: float, tint: Color, animate_boots := false) -> void:
+func draw_walking(sprite: Texture2D, feet: Vector2, flip: bool, step: float, hop: float, tint: Color, hero_view := "") -> void:
 	contact_shadow(feet, Vector2(5.5, 2.2))
 	var lean := step * 0.10
 	var stretch := 1.0 + absf(step) * 0.04
 	var position := feet + Vector2(0, hop - absf(step) * 1.3 + sin(t * 2.6) * 0.23)
-	draw_set_transform(position, lean, Vector2(-1.0 if flip else 1.0, stretch))
-	if not animate_boots or is_zero_approx(step):
-		draw_texture_rect(sprite, Rect2(-11, -22, 22, 22), false, tint)
+	var pose := Transform2D(lean, Vector2(-1.0 if flip else 1.0, stretch), 0.0, position)
+	var body := Rect2(-11, -22, 22, 22)
+	if hero_view != "":
+		draw_held_weapon(hero_view, body, pose)
+	draw_set_transform_matrix(pose)
+	if hero_view not in ["down", "up"] or is_zero_approx(step):
+		draw_texture_rect(sprite, body, false, tint)
 	else:
 		var texture_width := sprite.get_width()
 		var seam := texture_width * 0.77
@@ -4334,14 +4360,20 @@ func draw_walking(sprite: Texture2D, feet: Vector2, flip: bool, step: float, hop
 	draw_set_transform(Vector2.ZERO)
 
 
+func equipped_hero(view: String, parts: Dictionary) -> Texture2D:
+	var base := painted.fighter() if view == "battle" else painted.hero(view)
+	return wardrobe.texture(base, view, parts)
+
+
 func draw_player(c0: Vector2) -> void:
 	var feet := player_px() - c0 + Vector2(8, 15)
 	var step := sin(prog / (32.0 if jumping else 16.0) * TAU)
 	var hop := -sin(prog / 32.0 * PI) * 8.0 if jumping else 0.0
 	var ch := tile_at(ptile) if not moving else ""
-	var look := hero_look()
-	draw_walking(painted.hero(face), feet, face == "left", step if moving else 0.0, hop,
-		Color(look["shirt"]).lerp(Color.WHITE, 0.8), face in ["down", "up"])
+	var parts := wardrobe.worn_sets(equip)
+	var tint := Color.WHITE if parts.has("chest") else Color(hero_look()["shirt"]).lerp(Color.WHITE, 0.8)
+	draw_walking(equipped_hero(face, parts), feet, face == "left", step if moving else 0.0, hop,
+		tint, face)
 	var grass: String = {",": "tall:#", ";": "ftall:#", "q": "ashtall:#", "v": "snowtall:#"}.get(ch, "")
 	if grass != "" and hop == 0.0:
 		var gt := tx(grass.replace("#", str(int(t * 2) % 2)))
@@ -4684,10 +4716,13 @@ func draw_battle() -> void:
 		contact_shadow(Vector2(36 + hx, 136), Vector2(12, 3))
 		draw_texture_rect(bp, Rect2(21 + hx, 108 + sin(t * 3.0) * 1.5, 30, 30), false)
 	var hero_feet := Vector2(86 + hx, 139) + sh + hero_off() + bsh
-	draw_set_transform(hero_feet, sin(t * 2.2) * 0.018, Vector2(1.0, 1.0 + sin(t * 2.8) * 0.016))
-	draw_held_weapon()
-	var tunic := Color(hero_look()["shirt"]).lerp(Color.WHITE, 0.90)
-	draw_texture_rect(painted.fighter(), Rect2(-43, -86, 86, 86), false, tunic)
+	var pose := Transform2D(sin(t * 2.2) * 0.018, Vector2(1.0, 1.0 + sin(t * 2.8) * 0.016), 0.0, hero_feet)
+	var body := Rect2(-43, -86, 86, 86)
+	draw_held_weapon("battle", body, pose)
+	draw_set_transform_matrix(pose)
+	var parts := wardrobe.worn_sets(equip)
+	var tunic := Color.WHITE if parts.has("chest") else Color(hero_look()["shirt"]).lerp(Color.WHITE, 0.9)
+	draw_texture_rect(equipped_hero("battle", parts), body, false, tunic)
 	draw_set_transform(bsh.round())
 	if t - flash_t < 0.25:
 		draw_rect(Rect2(0, 0, VW, VH), Color(1, 1, 1, 0.5 * (1.0 - (t - flash_t) / 0.25)))
@@ -4828,18 +4863,27 @@ func draw_battle() -> void:
 
 
 
-func draw_held_weapon() -> void:
+func draw_held_weapon(view: String, body: Rect2, pose: Transform2D) -> void:
+	if equip.get("weapon", {}).is_empty():
+		return
 	var look := hero_look()
 	var kind: String = look.get("weapon", "sword")
-	var frame: Vector2 = {
-		"stick": Vector2(47, 0.79), "sword": Vector2(53, 0.81), "axe": Vector2(43, 0.78),
-		"staff": Vector2(55, 0.66), "dagger": Vector2(30, 0.81), "spear": Vector2(60, 0.64),
-		"bow": Vector2(47, 0.50),
-	}.get(kind, Vector2(53, 0.81))
+	# Точка хвата и размер взяты по рукояти каждого спрайта из атласа.
+	var frame: Vector3 = {
+		"stick": Vector3(121, 197, 47), "sword": Vector3(128, 204, 49), "axe": Vector3(99, 182, 44),
+		"staff": Vector3(128, 171, 53), "dagger": Vector3(128, 181, 31), "spear": Vector3(117, 170, 56),
+		"bow": Vector3(112, 124, 44),
+	}.get(kind, Vector3(128, 204, 49))
 	var color := Color(look.get("blade", Color("#c8d4e0")))
 	var tint := Color.WHITE if color == Color("#c8d4e0") or kind == "stick" else color
 	var weapon := painted.weapon(kind, tint)
-	draw_texture_rect(weapon, Rect2(Vector2(22, -36) - Vector2(frame.x * 0.5, frame.x * frame.y), Vector2.ONE * frame.x), false)
+	var side := "right" if view == "left" else view
+	var hand: Vector2 = wardrobe.POSES[side][3]
+	var tilt: float = {"down": 0.43, "up": 0.47, "right": 0.77, "battle": 0.87}[side]
+	var grip := body.position + hand * body.size / 256.0
+	var size := frame.z * body.size.x / 86.0
+	draw_set_transform_matrix(pose * Transform2D(tilt, grip))
+	draw_texture_rect(weapon, Rect2(-Vector2(frame.x, frame.y) * size / 256.0, Vector2.ONE * size), false)
 
 
 # ---------- титульный экран ----------
@@ -6021,11 +6065,18 @@ func draw_character() -> void:
 			draw_texture(icon_tex(ghost, Color("#a0a0a0")), pos + Vector2(2, 2), Color(1, 1, 1, 0.22))
 	draw_rect(Rect2(38, 30, 62, 92), Color("#e8dcc4"))
 	ell(Vector2(69, 112), Vector2(18, 4), Color(0, 0, 0, 0.18))
-	var tint := Color(hero_look()["shirt"]).lerp(Color.WHITE, 0.70)
-	draw_texture_rect(painted.hero("down"), Rect2(39, 49, 60, 65), false, tint)
+	var parts := wardrobe.worn_sets(equip)
+	var tint := Color.WHITE if parts.has("chest") else Color(hero_look()["shirt"]).lerp(Color.WHITE, 0.7)
+	draw_texture_rect(equipped_hero("down", parts), Rect2(39, 49, 60, 65), false, tint)
 	if not pet().is_empty():
 		draw_texture_rect(mon_tex(pet()), Rect2(81, 98, 18, 18), false)
 	txt(Vector2(16, 136), "Ур. предметов: %d" % avg_ilvl(), 7, Color("#6a6078"))
+	var counts := set_counts()
+	if not counts.is_empty():
+		var tags: PackedStringArray = []
+		for sid in counts:
+			tags.append("%d/%d" % [counts[sid], D.SETS[sid]["pieces"].size()])
+		txt(Vector2(16, 145), "Сеты " + " · ".join(tags), 7, Color("#7d617e"), HORIZONTAL_ALIGNMENT_LEFT, 104)
 	# характеристики
 	var X := 128.0
 	txt(Vector2(X, 36), "%s · уровень %d" % [hero_name, lvl] + ("   очков: %d" % statp if statp > 0 else ""), 9)
@@ -6164,28 +6215,54 @@ func draw_bags() -> void:
 
 
 # ---------- интерфейс в мире ----------
-const MINI_COL := {".": "#78c058", "g": "#4a9a5a", ",": "#5aa848", ";": "#3a8048", "=": "#d8c088", "~": "#3a8ee0",
-	"T": "#2a6a3a", "P": "#24583a", "B": "#a8703c", "L": "#8aa050", "r": "#7a6a5a", "C": "#2a2030", "S": "#a8703c",
-	"o": "#8e8a96", "f": "#d878a8", "F": "#b08050", "c": "#6a6080", "w": "#2e2840", "y": "#7ad0f0", "O": "#f0e0a0",
-	"k": "#8a8070", "W": "#3a3030", "I": "#5a5048", "U": "#f0e0a0", "D": "#f0e0a0", "E": "#f0e0a0", "X": "#e8b830", " ": "#14101c",
-	"a": "#9a8878", "q": "#7a6656", "n": "#eef2f8", "v": "#c0cce0",
-	"d": "#b08858", "Y": "#6a4a30", "N": "#6a4a30", "M": "#6a4a30", "Q": "#6a4a30", "b": "#c84a3a", "z": "#c87a3a",
-	"j": "#8a6040", "K": "#a05040", "V": "#8a6a40", "G": "#5a9a40", "e": "#f0e0a0"}
+func minimap_marker(point: Vector2, symbol: String, chart: Dictionary, frame: Rect2) -> void:
+	var source: Rect2 = chart["source"]
+	var target: Rect2 = chart["target"]
+	var position := target.position + (point - source.position) * float(chart["scale"])
+	if source.has_point(point) and frame.grow(-3).has_point(position):
+		minimap.symbol(self, position, symbol)
 
 
-func build_minimap() -> void:
-	var im := Image.create(MW, MH, false, Image.FORMAT_RGBA8)
-	for y in MH:
-		for x in MW:
-			im.set_pixel(x, y, Color(MINI_COL.get(map[y][x], "#78c058")))
-	for h in houses:
-		for yy in int(h["h"]):
-			for xx in int(h["w"]):
-				var hx: int = int(h["x"]) + xx
-				var hy: int = int(h["y"]) + yy
-				if hx < MW and hy < MH:
-					im.set_pixel(hx, hy, Color("#c05a3a") if yy == 0 else Color("#e8d8b0"))
-	minimap_tex = ImageTexture.create_from_image(im)
+func draw_minimap() -> void:
+	if minimap.texture == null:
+		minimap.rebuild(map, houses, Vector2i(MW, MH))
+	var locale := region(ptile)
+	var bounds: Rect2i = locale["cam"]
+	bounds = bounds.intersection(Rect2i(0, 0, MW, MH))
+	var frame := Rect2(236, 15, 77, 47)
+	var center := player_px() / 16.0 + Vector2(0.5, 0.5)
+	var chart := minimap.view(bounds, center, frame)
+	var source: Rect2 = chart["source"]
+	var target: Rect2 = chart["target"]
+	box(Rect2(233, 3, 83, 62))
+	draw_rect(frame, Color("#3d3b44"))
+	draw_texture_rect_region(minimap.texture, target, Rect2(source.position * Minimap.TILE, source.size * Minimap.TILE))
+	for point in warps:
+		minimap_marker(Vector2(point) + Vector2(0.5, 0.5), "exit", chart, frame)
+	for point in chests:
+		if not flags.has("chest_%d_%d" % [point.x, point.y]):
+			minimap_marker(Vector2(point) + Vector2(0.5, 0.5), "chest", chart, frame)
+	if is_master():
+		for point in BOARDS.values():
+			minimap_marker(Vector2(point) + Vector2(0.5, 0.5), "board", chart, frame)
+		for point in BEACON_POS.values():
+			minimap_marker(Vector2(point) + Vector2(0.5, 0.5), "fire", chart, frame)
+	for npc in npcs:
+		var point := npc_px(npc) / 16.0 + Vector2(0.5, 0.5)
+		var symbol := "danger" if npc["col"].has("mon") else "resident"
+		if npc.has("route"):
+			symbol = "merchant"
+		elif symbol == "resident" and sq_mark(npc["id"]) != "":
+			symbol = "quest"
+		minimap_marker(point, symbol, chart, frame)
+	var hero_pos := target.position + (center - source.position) * float(chart["scale"])
+	minimap.player(self, hero_pos.clamp(frame.position + Vector2(4, 4), frame.end - Vector2(4, 4)), Vector2(VEC[face]))
+	draw_rect(frame, Color("#6e5c4d"), false, 1)
+	var name: String = locale["name"]
+	var size := 7 if font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x <= 63.0 else 6
+	txt(Vector2(237, 12), name, size, Color("#302937"), HORIZONTAL_ALIGNMENT_LEFT, 64)
+	txt(Vector2(305, 12), "С", 7, Color("#665740"))
+	draw_line(Vector2(309, 22), Vector2(309, 17), Color("#f3e5c4"), 0.75, true)
 
 
 func draw_hud() -> void:
@@ -6211,30 +6288,8 @@ func draw_hud() -> void:
 		draw_circle(Vector2(17, 43), 9, PAPER)
 		draw_arc(Vector2(17, 43), 9, 0, TAU, 20, INK, 1.0)
 		draw_texture_rect(painted.monster(pet()["sp"]), Rect2(8, 34, 18, 18), false)
-	# миникарта
 	if show_minimap:
-		if minimap_tex == null:
-			build_minimap()
-		var rg: Dictionary = region(ptile)
-		var area: Rect2i = rg["cam"]
-		var sc := 1.0 if area.size.x > 40 else 2.0
-		var view := Vector2(58, 38) / sc
-		var o := Vector2(ptile) + Vector2(0.5, 0.5) - view / 2
-		o.x = clampf(o.x, area.position.x, maxf(area.position.x, area.end.x - view.x))
-		o.y = clampf(o.y, area.position.y, maxf(area.position.y, area.end.y - view.y))
-		o = o.round()
-		var dst := Rect2(258, 6, 58, 38)
-		box(Rect2(255, 3, 64, 44))
-		draw_texture_rect_region(minimap_tex, dst, Rect2(o, view))
-		for n in npcs:
-			var np: Vector2 = (Vector2(n["pos"]) - o) * sc
-			if np.x >= 0 and np.y >= 0 and np.x < 58 and np.y < 38:
-				draw_rect(Rect2(dst.position + np, Vector2(2, 2)), Color("#ff9020") if n.has("route") else (Color("#ffe040") if not n["col"].has("mon") else Color("#e03030")))
-		var pp := (Vector2(ptile) - o) * sc
-		var blink := int(t * 3) % 2 == 0
-		draw_rect(Rect2(dst.position + pp - Vector2(1, 1), Vector2(3, 3)), Color.WHITE if blink else Color("#ff4040"))
-		draw_rect(dst, INK, false, 1.0)
-		otxt(Vector2(0, 55), rg["name"], 7, PAPER, HORIZONTAL_ALIGNMENT_RIGHT, 317)
+		draw_minimap()
 	# полоса опыта
 	if not dlg_active:
 		draw_rect(Rect2(60, 174, 200, 5), INK)
@@ -6351,20 +6406,27 @@ func make_set_piece(sid: String, base: String, ilvl: int) -> Dictionary:
 func roll_set() -> Dictionary:
 	if enemy["boss"]:
 		return {}
-	var ez: String = region(ptile)["enc"]
-	var sid := ""
-	for k in D.SETS:
-		if D.SETS[k]["zone"] == ez:
-			sid = k
+	var locale := region(ptile)
+	var candidates := set_drop_pool(locale)
 	# комплекты редкие: ~3% с обычного врага, 8% с сияющего, 35% с мини-босса
 	var ch := (0.35 if enemy["mini"] else (0.08 if enemy["shiny"] else 0.03)) * (1.25 if home_up.has("trophy") else 1.0)
-	if sid == "" or randf() >= ch:
+	if candidates.is_empty() or randf() >= ch:
 		return {}
+	var sid: String = candidates[0] if candidates.size() == 1 else candidates.pick_random()
 	var base: String = D.SETS[sid]["pieces"].keys().pick_random()
 	# выпавшую уже вещь перебрасываем лишь один раз — дубли всё равно случаются
 	if has_set_piece(sid, base):
 		base = D.SETS[sid]["pieces"].keys().pick_random()
 	return make_set_piece(sid, base, maxi(1, int(enemy["lvl"])))
+
+
+func set_drop_pool(locale: Dictionary) -> Array:
+	var candidates := []
+	for id in D.SETS:
+		var set_data: Dictionary = D.SETS[id]
+		if set_data["zone"] == locale["enc"] and set_data.get("area", locale["name"]) == locale["name"]:
+			candidates.append(id)
+	return candidates
 
 
 func has_set_piece(sid: String, base: String) -> bool:
@@ -6707,7 +6769,7 @@ func talk_npc(n: Dictionary) -> void:
 	if id == "gate" and is_master() and not east_open():
 		ask_project("bridge")
 		return
-	if n["col"].has("mon") or not D.NPC_NAMES.has(id) or id == "gate":
+	if n["col"].has("mon") or not D.NPC_NAMES.has(id) or id == "gate" or D.AMBIENT_NPCS.has(id):
 		n["talk"].call()
 		return
 	var v := village_of(n["pos"])
@@ -7098,7 +7160,7 @@ func menu_click(m: Vector2, wheel: String, right: bool) -> void:
 				return
 			var first := clampi(menu_sel - 6, 0, maxi(0, lst.size() - 8))
 			for i in range(first, mini(lst.size(), first + 8)):
-				if Rect2(14, 28 + (i - first) * 13, 288, 13).has_point(m):
+				if Rect2(14, 28 + (i - first) * 13, 161 if menu_tab == 6 else 288, 13).has_point(m):
 					if menu_sel == i:
 						menu_input("", true, false)
 					else:
@@ -7448,19 +7510,43 @@ func check_ach() -> void:
 			ach_queue.append(a["id"])
 
 
-func ach_progress(a: Dictionary) -> String:
-	if ach.has(a["id"]):
-		return "★"
-	var n: int = a["n"]
-	if n <= 1:
-		return ""
-	return "%d/%d" % [clampi(ach_val(a["k"], a["a"]), 0, n), n]
-
-
 func draw_ach(lst: Array, X: float) -> void:
-	draw_list(lst, X, func(i): return ("★ " if ach.has(ACH[i]["id"]) else "· ") + ACH[i]["name"], func(i): return ach_progress(ACH[i]), 28, 284)
+	var gilt: Color = cine_lib.GILT
+	var first := clampi(menu_sel - 6, 0, maxi(0, lst.size() - 8))
+	for i in range(first, mini(lst.size(), first + 8)):
+		var row: Dictionary = ACH[lst[i]]
+		var done := ach.has(row["id"])
+		var y := 28 + (i - first) * 13
+		chip.bg_color = Color("#dcd0bc") if i == menu_sel else Color("#ede0c9")
+		chip.draw(get_canvas_item(), Rect2(X - 4, y, 161, 12))
+		cine_lib.medal(self, Vector2(X + 3, y + 6), 4, gilt if done else Color("#9e9298"))
+		txt(Vector2(X + 11, y + 9), row["name"], 8, INK, HORIZONTAL_ALIGNMENT_LEFT, 143)
+	draw_line(Vector2(14, 138), Vector2(175, 138), Color("#bdab91"))
+	txt(Vector2(15, 151), "Получено %d из %d" % [ach.size(), lst.size()], 8, Color("#5d4d61"))
+	bar(Vector2(15, 156), 160, float(ach.size()) / maxi(1, lst.size()), gilt)
+
 	var a: Dictionary = ACH[lst[mini(menu_sel, lst.size() - 1)]]
-	draw_desc("[Получено %d из %d · +20 монет за каждое]  %s%s" % [ach.size(), ACH.size(), a["desc"], "  ✓ Получено!" if ach.has(a["id"]) else ""])
+	var earned := ach.has(a["id"])
+	chip.bg_color = Color("#342b3b")
+	chip.draw(get_canvas_item(), Rect2(181, 28, 123, 134))
+	cine_lib.medal(self, Vector2(242.5, 47), 12, gilt if earned else Color("#a49ab3"))
+	var y := 70
+	for line in wrap_text(a["name"], 111, 9):
+		txt(Vector2(187, y), line, 9, PAPER, HORIZONTAL_ALIGNMENT_CENTER, 111)
+		y += 10
+	draw_line(Vector2(192, y - 4), Vector2(293, y - 4), Color("#665365"))
+	y += 8
+	for line in wrap_text(a["desc"], 110, 7).slice(0, 4):
+		txt(Vector2(187, y), line, 7, Color("#e0d1d6"), HORIZONTAL_ALIGNMENT_CENTER, 111)
+		y += 8
+	if earned:
+		txt(Vector2(187, 142), "Получено  ·  +20 монет", 7, gilt, HORIZONTAL_ALIGNMENT_CENTER, 111)
+		txt(Vector2(187, 154), "Z — смотреть ролик", 7, PAPER, HORIZONTAL_ALIGNMENT_CENTER, 111)
+	else:
+		var target := maxi(1, int(a["n"]))
+		var value := clampi(ach_val(a["k"], a["a"]), 0, target)
+		txt(Vector2(187, 142), "%d / %d  ·  +20 монет" % [value, target], 7, PAPER, HORIZONTAL_ALIGNMENT_CENTER, 111)
+		bar(Vector2(193, 149), 99, float(value) / target, gilt)
 
 
 func plural(n: int, one: String, few: String, many: String) -> String:
@@ -9593,20 +9679,26 @@ func draw_cine_frame(slot: String) -> void:
 	fr.modulate = Color(1, 1, 1, fade)
 	if mode == "big":
 		fr.draw_rect(Rect2(0, 0, VW, VH), Color(0, 0, 0, 0.45))
-	var cap := 30.0 if mode == "big" else 14.0
+	var cap := 30.0 if mode == "big" else 20.0
 	var outer := Rect2(r.position - Vector2(4, 4), r.size + Vector2(8, 8 + cap))
 	panel.draw(fr.get_canvas_item(), outer)
-	fr.draw_rect(r.grow(1), INK)
+	fr.draw_rect(r.grow(1), Color("#302735"))
+	cine_lib.frame_ticks(fr, r.grow(1), cine_lib.GILT)
 	var title: String = c.get("title", "")
 	if mode == "big":
-		fr.draw_string(font, Vector2(outer.position.x, r.end.y + 14), "★ " + title, HORIZONTAL_ALIGNMENT_CENTER, outer.size.x, 10, INK)
+		cine_lib.medal(fr, r.end - Vector2(r.size.x - 8, -13), 5, cine_lib.GILT)
+		fr.draw_string(font, Vector2(r.position.x + 19, r.end.y + 16), title, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 22, 10, INK)
 		var sub: String = c.get("sub", "")
 		fr.draw_string(font, Vector2(outer.position.x, r.end.y + 26), sub, HORIZONTAL_ALIGNMENT_CENTER, outer.size.x, 7, Color("#6a5a7a"))
 		if a > 0.6 and int(t * 2.5) % 2 == 0:
 			var tp := Vector2(outer.end.x - 9, outer.end.y - 7)
 			fr.draw_colored_polygon(PackedVector2Array([tp, tp + Vector2(6, 0), tp + Vector2(3, 4)]), INK)
 	else:
-		fr.draw_string(font, Vector2(outer.position.x + 2, r.end.y + 11), "★ " + title, HORIZONTAL_ALIGNMENT_CENTER, outer.size.x - 4, 7, INK)
+		cine_lib.medal(fr, Vector2(r.position.x + 6, r.end.y + 11), 4.5, cine_lib.GILT)
+		var lines := wrap_text(title, r.size.x - 16, 7)
+		for i in mini(2, lines.size()):
+			fr.draw_string(font, Vector2(r.position.x + 15, r.end.y + (13 if lines.size() == 1 else 9 + i * 8)),
+				lines[i], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 16, 7, INK)
 
 
 func ach_cine(aid: String) -> Dictionary:
@@ -9661,12 +9753,14 @@ func ach_announce(aid: String) -> void:
 	var c := ach_cine(aid)
 	var key: bool = c.get("mode", "") == "anime"
 	if c.is_empty() or cine_ach == 2 or (cine_ach == 1 and not key) or not cine_ok():
-		show_toast("★ Достижение: " + String(a["name"]) + " (+20 монет)")
+		show_toast(a["name"])
+		toast_achievement = a["name"]
 		music.play_sfx("coin")
 		return
 	c["title"] = a["name"]
 	c["sub"] = String(a["desc"]) + "  +20 монет"
 	play_cine(c)
+	toast = ""
 	toast_t = t + float(c["dur"]) - 2.0
 
 

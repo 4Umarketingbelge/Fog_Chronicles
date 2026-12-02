@@ -7,6 +7,9 @@ var m  # main.gd
 
 const NIGHT := Color("#1a1830")
 const GOLD := Color("#ffd94a")
+const GILT := Color("#e7bd77")
+const FRAME_INK := Color("#241d2a")
+const FRAME_PAPER := Color("#f4e7ce")
 
 
 func _init(main) -> void:
@@ -73,7 +76,7 @@ func shadow(n: Node2D, c: Vector2, rx: float, ry: float, al := 0.3) -> void:
 
 
 func hero(n: Node2D, pos: Vector2, sc := 2.0, dir := "down", fr := 0, mod := Color.WHITE) -> void:
-	var tx: Texture2D = m.painted.hero(dir)
+	var tx: Texture2D = m.equipped_hero(dir, m.wardrobe.worn_sets(m.equip))
 	var feet := pos + Vector2(8, 19) * sc
 	shadow(n, feet, 6 * sc, 2 * sc, 0.25 * mod.a)
 	var lift := 0.8 * sc if fr > 0 else 0.0
@@ -156,6 +159,25 @@ func star(n: Node2D, ctr: Vector2, r: float, col: Color, rot := 0.0) -> void:
 		var ang := rot - PI / 2.0 + i * TAU / 10.0
 		pts.append(ctr + Vector2(cos(ang), sin(ang)) * rr)
 	n.draw_colored_polygon(pts, col)
+
+
+func medal(n: Node2D, at: Vector2, size: float, accent: Color) -> void:
+	n.draw_circle(at, size, FRAME_INK, true, -1.0, true)
+	n.draw_circle(at, size - 0.8, accent.darkened(0.45), false, 0.8, true)
+	n.draw_circle(at, size * 0.7, accent, false, 0.6, true)
+	star(n, at, size * 0.58, accent)
+
+
+func frame_ticks(n: Node2D, r: Rect2, col: Color) -> void:
+	for offset in [Vector2.ZERO, Vector2(r.size.x, 0), r.size, Vector2(0, r.size.y)]:
+		var corner: Vector2 = r.position + offset
+		var side := Vector2(1 if offset.x == 0 else -1, 1 if offset.y == 0 else -1)
+		n.draw_polyline(PackedVector2Array([corner + Vector2(0, 7 * side.y), corner, corner + Vector2(7 * side.x, 0)]), col, 0.8, true)
+
+
+func painted_backdrop(n: Node2D, scene: String, W: float, H: float, a: float) -> void:
+	var drift := Vector2(sin(a * 0.55) * 2.5, cos(a * 0.43) * 2.0)
+	n.draw_texture_rect(m.painted.arena(scene), Rect2(Vector2(-3, -3) + drift, Vector2(W + 6, H + 6)), false)
 
 
 func twinkle(n: Node2D, pos: Vector2, s: float, col: Color) -> void:
@@ -762,17 +784,11 @@ func s_t_hunt(n: Node2D, c: Dictionary, a: float, p: float, W: float, H: float) 
 
 func s_t_zone(n: Node2D, c: Dictionary, a: float, p: float, W: float, H: float) -> void:
 	var z: String = c.get("zone", "")
-	var pal := {"Поозерье": ["#80c8f0", "tall:%h", "water:0:0"], "Беловежская пуща": ["#4a7a5a", "fgrass:%h", "pine:%h"],
-		"Гольшаны": ["#a0c0e0", "grass:%h", "tree:%h"], "Ольманские болота": ["#5a6a5a", "ftall:%h", "water:0:0"],
-		"Солигорские копи": ["#2a2438", "cfloor:%h", "cliff:%h"], "Нарочанский край": ["#7a5a4a", "ash:%h", "rock"],
-		"Святая гора": ["#c0d0e8", "snow:%h", "pine:%h"], "Лынтупы": ["#b09080", "ash:%h", "tree:%h"],
-		"Дудутки": ["#c8d8f0", "snow:%h", "tree:%h"], "Браславские гряды": ["#6a4a3a", "ash:%h", "rock"],
-		"Руины Крево": ["#4a3a3a", "ash:%h", "rock"]}
-	var pp: Array = pal.get(z, ["#80c8f0", "grass:%h", "tree:%h"])
-	sky(n, W, H, Color(pp[0]).darkened(0.2), Color(pp[0]).lightened(0.3))
-	tiles(n, String(pp[2]).replace("%h", "0") if not String(pp[2]).contains("%h") else String(pp[2]), 0, H * 0.45, W, 1, 1.0, a * 14.0)
-	tiles(n, String(pp[1]).replace("tall:%h", "tall:0"), 0, H * 0.45 + 16, W, 2, 1.0, a * 28.0)
-	hero(n, Vector2(W / 2.0 - 8, H * 0.45 + 2), 1.0, "right", 1 + int(a * 6.0) % 2)
+	var scene: String = {"Беловежская пуща": "forest", "Ольманские болота": "lair",
+		"Солигорские копи": "cave", "Нарочанский край": "ash", "Святая гора": "snow",
+		"Браславские гряды": "ash", "Руины Крево": "ruins"}.get(z, "tower" if z.begins_with("Гольшанский замок") else "route")
+	painted_backdrop(n, scene, W, H, a)
+	hero(n, Vector2(W * 0.21 + W * 0.28 * ez(a / 2.0), H * 0.56), 1.0, "right", int(a * 6.0) % 2)
 
 
 func s_t_bark(n: Node2D, c: Dictionary, a: float, p: float, W: float, H: float) -> void:
@@ -880,8 +896,9 @@ func s_b_intro(n: Node2D, c: Dictionary, a: float, p: float, W: float, H: float)
 	if imp(a, 0.5, 0.09):
 		impact_bg(n, W, H, a)
 		return
-	n.draw_rect(Rect2(0, 0, W, H), Color("#f4ecd8"))
-	halftone(n, Rect2(0, 0, W, H), Color("#d8c8b0"), 7.0, a)
+	painted_backdrop(n, m.battle_scene(), W, H, a)
+	n.draw_rect(Rect2(0, 0, W, H), Color(FRAME_INK, 0.52))
+	halftone(n, Rect2(0, 0, W, H), Color(GILT, 0.25), 7.0, a)
 	focus_lines(n, Vector2(W / 2.0, H / 2.0), W, H, a, Color(0.1, 0.08, 0.15, 0.55), 70, 54.0)
 	# верхняя врезка — герой
 	var k1 := ez(seg(a, 0.05, 0.32))
@@ -980,7 +997,8 @@ func s_b_win(n: Node2D, c: Dictionary, a: float, p: float, W: float, H: float) -
 		sky(n, W, H, Color(pal[0]).lerp(Color("#f4ecd8"), lt), Color(pal[1]).lerp(Color("#f0d8a0"), lt))
 		boss_fx(n, String(pal[3]), Color(pal[2]), a, W, H, 1.0 - lt)
 	else:
-		n.draw_rect(Rect2(0, 0, W, H), ec.darkened(0.45))
+		painted_backdrop(n, m.battle_scene(), W, H, a)
+		n.draw_rect(Rect2(0, 0, W, H), Color(ec.darkened(0.66), 0.68))
 		halftone(n, Rect2(0, 0, W, H), Color(ec, 0.35), 7.0, a)
 	var ctr := Vector2(W * 0.66, H * 0.48)
 	var dk := seg(a, t_hit + 0.1, t_free)
@@ -1191,8 +1209,11 @@ func slant_plate(n: Node2D, pos: Vector2, w: float, h: float, bg: Color, accent:
 
 
 func letterbox(n: Node2D, W: float, H: float, k: float) -> void:
-	n.draw_rect(Rect2(0, 0, W, 8 * k), Color.BLACK)
-	n.draw_rect(Rect2(0, H - 6 * k, W, 6 * k), Color.BLACK)
+	n.draw_rect(Rect2(0, 0, W, 6 * k), FRAME_INK)
+	n.draw_rect(Rect2(0, H - 6 * k, W, 6 * k), FRAME_INK)
+	n.draw_line(Vector2(0, 6 * k), Vector2(W, 6 * k), Color(GILT, 0.56), 0.8)
+	n.draw_line(Vector2(0, H - 6 * k), Vector2(W, H - 6 * k), Color(GILT, 0.56), 0.8)
+	frame_ticks(n, Rect2(5, 10 * k, W - 10, H - 20 * k), Color(GILT, 0.58))
 
 
 func wipe_out(n: Node2D, c: Dictionary, a: float, W: float, H: float) -> void:
@@ -1228,14 +1249,14 @@ func ach_anime(n: Node2D, c: Dictionary, a: float, W: float, H: float) -> void:
 		impact_bg(n, W, H, a)
 		hero(n, Vector2(W / 2.0 - 24, H * 0.3), 3.0, "down", 0, Color.BLACK)
 		return
-	# фон-бумага с растром
-	n.draw_rect(Rect2(0, 0, W, H), Color("#1a1626"))
+	painted_backdrop(n, "route", W, H, a)
+	n.draw_rect(Rect2(0, 0, W, H), Color(FRAME_INK, 0.68))
 	# панель 1: реакция героя
 	var k1 := ez(seg(a, 0.0, 0.3))
 	var p1 := Rect2(8 - (1.0 - k1) * 140, 12, 118, H - 30)
 	panel_draw(n, p1, -0.12, func(w: float, h: float):
-		n.draw_rect(Rect2(0, 0, w, h), Color("#f4ecd8"))
-		halftone(n, Rect2(0, 0, w, h), Color("#d0c0a8"), 6.0, a)
+		n.draw_rect(Rect2(0, 0, w, h), FRAME_PAPER)
+		halftone(n, Rect2(0, 0, w, h), Color("#bca181"), 6.0, a)
 		focus_lines(n, Vector2(w / 2.0, h * 0.45), w, h, a, Color(0.1, 0.08, 0.15, 0.35), 40, 34.0, 3)
 		var tx: Texture2D = m.portrait_tex(String(cfg[0]))
 		var bob := sin(a * 3.0) * 1.5
@@ -1261,9 +1282,12 @@ func ach_anime(n: Node2D, c: Dictionary, a: float, W: float, H: float) -> void:
 		onoma(n, Vector2(W * 0.64, H * 0.45), String(cfg[2]), 24, GOLD, pop(seg(a, t_imp + 0.2, t_imp + 0.45)), -0.12, shake(a, t_imp + 0.2, 0.3, 1.5))
 	# подпись внизу
 	var tk := ez(seg(a, 0.4, 0.7))
-	slant_plate(n, Vector2(-20 + (1.0 - tk) * -W, H - 30), W * 0.78, 22.0, Color(0.05, 0.04, 0.08, 0.95), GOLD)
-	txt(n, Vector2(14 + (1.0 - tk) * -W, H - 15), "★ " + String(c.get("title", "")), 11, GOLD, -1, HORIZONTAL_ALIGNMENT_LEFT, 0)
-	txt(n, Vector2(0, H - 3), String(c.get("sub", "")), 7, Color(1, 1, 1, tk * 0.85), W - 8, HORIZONTAL_ALIGNMENT_RIGHT, 2)
+	var card := Rect2(9, H - 33.0 + (1.0 - tk) * 38.0, W - 18, 30)
+	m.panel.draw(n.get_canvas_item(), card)
+	medal(n, card.position + Vector2(17, 15), 9, GILT)
+	var text_at := card.position + Vector2(34, 12)
+	txt(n, text_at, c.get("title", ""), 10, m.INK, card.size.x - 42, HORIZONTAL_ALIGNMENT_LEFT, 0)
+	txt(n, text_at + Vector2(0, 11), c.get("sub", ""), 7, Color("#654e5c"), card.size.x - 42, HORIZONTAL_ALIGNMENT_LEFT, 0)
 	wipe_out(n, c, a, W, H)
 
 
@@ -1275,7 +1299,8 @@ func panel_draw(n: Node2D, rc: Rect2, skew: float, content: Callable) -> void:
 	n.draw_rect(Rect2(Vector2(4, 4), rc.size), Color(0, 0, 0, 0.5))
 	content.call(rc.size.x, rc.size.y)
 	xr(n)
-	n.draw_rect(Rect2(Vector2.ZERO, rc.size), Color.WHITE, false, 4.0)
-	n.draw_rect(Rect2(Vector2(-2, -2), rc.size + Vector2(4, 4)), m.INK, false, 1.5)
+	n.draw_rect(Rect2(Vector2.ZERO, rc.size), FRAME_PAPER, false, 2.8)
+	n.draw_rect(Rect2(Vector2(-2, -2), rc.size + Vector2(4, 4)), FRAME_INK, false, 1.5)
+	frame_ticks(n, Rect2(Vector2(3, 3), rc.size - Vector2(6, 6)), GILT)
 	base = save
 	xr(n)
