@@ -5,6 +5,11 @@ const MONSTERS := {
 	"monsters_stone": ["snake", "golem", "cslime", "gargoyle", "imp", "cgolem", "sguard", "ashwolf"],
 	"monsters_ember": ["cinder", "emberbeetle", "ashslime", "ashgolem", "magmasnake", "frostowl", "iceslime", "yeti"],
 	"monsters_dusk": ["frostfox", "starimp", "wraith", "starguard", "voidwisp", "ashlord", "boss"],
+	"monsters_folk_meadow": ["vodianik", "lily_rusalka", "reedling", "birch_leshy", "silver_bird", "duckweed_maiden"],
+	"monsters_folk_hollow": ["hollow_guard", "peat_strider", "spring_glass", "lantern_miner", "chalk_crab", "amber_bat"],
+	"monsters_folk_tower": ["copper_revenant", "key_keeper", "mirror_ghost", "hooded_owl", "roof_griffin", "ember_ram"],
+	"monsters_folk_ember": ["ash_reaper", "bellows_lizard", "cinder_kestrel", "heather_giant", "basalt_turtle", "copper_cap"],
+	"monsters_folk_winter": ["frost_stag", "winter_seer", "crosswind", "rosehip_beast", "cold_lantern", "star_chameleon"],
 }
 const ARENAS := {
 	"route": ["arenas_west", 0], "forest": ["arenas_west", 1],
@@ -130,7 +135,7 @@ func monster(id: String, shiny := false, tint := Color.WHITE) -> Texture2D:
 	for file in MONSTERS:
 		var index: int = MONSTERS[file].find(id)
 		if index >= 0:
-			return sprite(key, file, index, 4, 2, accent)
+			return sprite(key, file, index, 3 if file.begins_with("monsters_folk_") else 4, 2, accent)
 	return null
 
 

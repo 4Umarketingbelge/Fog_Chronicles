@@ -47,16 +47,46 @@ const SPECIES := {
 	"voidwisp": {"name": "Морок", "art": "morok", "lore": "Морок — тень сна и наваждения. Кто долго в него глядит, теряет дорогу домой.", "hp": 22, "str": 10, "agi": 10, "def": 3, "xp": 14, "gold": 10, "elems": ["dark", "storm"], "skill": "cast", "mat": "ember", "color": "#3a1a6a"},
 	"ashlord": {"name": "Цмок", "art": "cmok", "lore": "Цмок — великий змей Беларуси, хранитель пущ и вод. Пепел разбудил его ярость.", "hp": 5200, "str": 70, "agi": 22, "def": 40, "xp": 0, "gold": 0, "elems": ["fire"], "skill": "boss", "color": "#e05020"},
 	"boss": {"name": "Мара", "art": "mara", "lore": "Мара — дух тьмы, морока и тумана. Её дыхание гасит солнце над пущей.", "g": "f", "hp": 680, "str": 25, "agi": 8, "def": 11, "xp": 0, "gold": 0, "elems": ["dark"], "skill": "boss"},
+	"vodianik": {"name": "Водяник", "lore": "Водяник в преданиях хозяин воды. В игре в ивовом посохе он прячет ключ от тихих заводей.", "hp": 15, "str": 5, "agi": 5, "def": 2, "xp": 7, "gold": 5, "elems": ["water"], "skill": "cast", "mat": "scale"},
+	"lily_rusalka": {"name": "Кувшинная русалка", "lore": "Образ навеян рассказами о русалках. Венок из кувшинок и любовь к речным переправам мы придумали для игры.", "hp": 18, "str": 5, "agi": 4, "def": 2, "xp": 7, "gold": 5, "elems": ["water"], "skill": "hypno", "mat": "petal", "g": "f", "soft": true},
+	"reedling": {"name": "Камышовый шмыг", "lore": "Придуманный для игры сосед водяника. Если у берега сама собой прыгает старая верша, в ней, скорее всего, устроился шмыг.", "hp": 16, "str": 5, "agi": 4, "def": 2, "xp": 7, "gold": 5, "elems": ["nature"], "skill": "spit", "mat": "flax", "soft": true},
+	"birch_leshy": {"name": "Берёзовый лесовик", "lore": "В преданиях лесовик может запутать человеку дорогу. Берёзовые рога и кора на плечах — детали этой игры.", "hp": 32, "str": 7, "agi": 5, "def": 3, "xp": 10, "gold": 7, "elems": ["nature"], "skill": "smash", "mat": "branch"},
+	"silver_bird": {"name": "Серебряная віла", "lore": "Игровое существо из рассказов о крылатых лесных девах. У неё серебряные перья, которые шумят перед грозой.", "hp": 23, "str": 7, "agi": 8, "def": 3, "xp": 10, "gold": 7, "elems": ["storm"], "skill": "double", "mat": "plume", "g": "f"},
+	"duckweed_maiden": {"name": "Рясковая жница", "lore": "Придумана для Ольманских болот. На закате собирает ряску, а ночью заметает следы пучком корней.", "hp": 25, "str": 7, "agi": 5, "def": 3, "xp": 10, "gold": 7, "elems": ["nature"], "skill": "venom", "mat": "herb", "g": "f", "soft": true},
+	"hollow_guard": {"name": "Дупляник", "lore": "Придуманный лесной сторож. Селится в пустых стволах и стучит изнутри, когда слышит топор.", "hp": 21, "str": 7, "agi": 5, "def": 5, "xp": 10, "gold": 7, "elems": ["nature"], "skill": "shell", "mat": "resin"},
+	"peat_strider": {"name": "Торфяной ходок", "lore": "Образ для игры. Его длинные ноги опираются на кочки там, где человек ушёл бы по колено в торф.", "hp": 24, "str": 7, "agi": 8, "def": 3, "xp": 10, "gold": 7, "elems": ["water"], "skill": "double", "mat": "herb"},
+	"spring_glass": {"name": "Звон ручья", "lore": "Игровой дух ключа. У лап прозрачные края, и при каждом шаге он звенит, как ледяная вода о камень.", "hp": 16, "str": 5, "agi": 5, "def": 2, "xp": 7, "gold": 5, "elems": ["water"], "skill": "cast", "mat": "gel"},
+	"lantern_miner": {"name": "Подземный светляк", "lore": "Придуманный для копей проводник. Маленький фонарь повторяет не шаги путника, а его дыхание.", "hp": 29, "str": 8, "agi": 5, "def": 5, "xp": 12, "gold": 8, "elems": ["fire"], "skill": "cast", "mat": "ore"},
+	"chalk_crab": {"name": "Меловой клешень", "lore": "Вымышленное существо. Оставляет на стенах полоски мела, похожие на метки мерщиков.", "hp": 26, "str": 8, "agi": 4, "def": 7, "xp": 12, "gold": 8, "elems": ["stone"], "skill": "shell", "mat": "stone"},
+	"amber_bat": {"name": "Янтарная вечерница", "lore": "Игровая летучая мышь с кристаллическими крыльями. Улетая, она оставляет на стене тёплый отсвет.", "hp": 28, "str": 8, "agi": 4, "def": 5, "xp": 12, "gold": 8, "elems": ["storm"], "skill": "drain", "mat": "amber", "g": "f", "soft": true},
+	"copper_revenant": {"name": "Медный копарь", "lore": "Вымышленный страж старой выработки. Под медным нагрудником гулко перекатывается горсть камней.", "hp": 30, "str": 8, "agi": 4, "def": 5, "xp": 12, "gold": 8, "elems": ["stone"], "skill": "smash", "mat": "ore"},
+	"key_keeper": {"name": "Ключник", "lore": "Игровой дух замка. На его кольце есть ключи от дверей, которых давно уже нет.", "hp": 27, "str": 8, "agi": 10, "def": 4, "xp": 13, "gold": 9, "elems": ["dark"], "skill": "double", "mat": "core_dark"},
+	"mirror_ghost": {"name": "Зеркальница", "lore": "Придуманный образ из замковых легенд о привидениях. Она носит зеркало, в котором коридор всегда на поворот дальше.", "hp": 25, "str": 8, "agi": 7, "def": 4, "xp": 13, "gold": 9, "elems": ["light"], "skill": "hypno", "mat": "crystal", "g": "f", "soft": true},
+	"hooded_owl": {"name": "Карнач", "lore": "Вымышленный вещун. В капюшоне из совиных перьев он слушает, как старый замок скрипит под ветром.", "hp": 29, "str": 8, "agi": 7, "def": 4, "xp": 13, "gold": 9, "elems": ["dark"], "skill": "hypno", "mat": "plume", "soft": true},
+	"roof_griffin": {"name": "Кровельный грифон", "lore": "Вымышленный грифон. Его крылья из старой черепицы в дождь блестят, как крыша замка.", "hp": 26, "str": 8, "agi": 7, "def": 6, "xp": 13, "gold": 9, "elems": ["stone"], "skill": "shell", "mat": "stone"},
+	"ember_ram": {"name": "Копотный баран", "lore": "Игровой дух сгоревшей печи. Когда разгорается, его рога краснеют, а копыта оставляют сажу.", "hp": 33, "str": 8, "agi": 7, "def": 4, "xp": 11, "gold": 8, "elems": ["fire"], "skill": "smash", "mat": "ash"},
+	"ash_reaper": {"name": "Зольный межевик", "lore": "Игровая вариация полевого духа. После пожара охраняет старые межи, даже если на них давно ничего не растёт.", "hp": 23, "str": 8, "agi": 7, "def": 4, "xp": 11, "gold": 8, "elems": ["nature"], "skill": "venom", "mat": "flax", "soft": true},
+	"bellows_lizard": {"name": "Жаровая ящерка", "lore": "Вымышленная ящерица. Забирается в трещины у печей и раздувает оставшиеся угольки.", "hp": 26, "str": 8, "agi": 7, "def": 4, "xp": 11, "gold": 8, "elems": ["fire"], "skill": "venom", "mat": "ash", "g": "f", "soft": true},
+	"cinder_kestrel": {"name": "Искровая пустельга", "lore": "Вымышленная жар-птица с пепельных равнин. Охотясь, роняет искры с длинных хвостовых перьев.", "hp": 24, "str": 8, "agi": 10, "def": 4, "xp": 11, "gold": 8, "elems": ["fire"], "skill": "double", "mat": "plume", "g": "f"},
+	"heather_giant": {"name": "Вересковый асилок", "lore": "Образ навеян сказаниями об асилках-великанах. Вереск на плечах — примета этого игрового великана.", "hp": 40, "str": 9, "agi": 5, "def": 6, "xp": 13, "gold": 9, "elems": ["stone"], "skill": "smash", "mat": "stone"},
+	"basalt_turtle": {"name": "Базальтовая черепаха", "lore": "Вымышленная жительница каменистых гряд. В жару прячет голову под плитами панциря и похожа на валун.", "hp": 31, "str": 9, "agi": 5, "def": 8, "xp": 13, "gold": 9, "elems": ["stone"], "skill": "shell", "mat": "scale", "g": "f"},
+	"copper_cap": {"name": "Медный шляпник", "lore": "Игровой гриб-великан. Шляпку раздувает перед броском, как парус над лодкой.", "hp": 33, "str": 9, "agi": 5, "def": 6, "xp": 13, "gold": 9, "elems": ["nature"], "skill": "spores", "mat": "cap"},
+	"frost_stag": {"name": "Инейный олень", "lore": "Вымышленный олень Святой горы. Иней на его рогах не тает даже возле костра.", "hp": 28, "str": 9, "agi": 10, "def": 5, "xp": 13, "gold": 9, "elems": ["water"], "skill": "double", "mat": "frost"},
+	"winter_seer": {"name": "Зимняя ведунья", "lore": "Игровая ведунья из историй о зимних духах. Сосульками на краю шали отсчитывает долгие морозные ночи.", "hp": 31, "str": 9, "agi": 8, "def": 5, "xp": 13, "gold": 9, "elems": ["water"], "skill": "cast", "mat": "frost", "g": "f"},
+	"crosswind": {"name": "Перекрёстный ветер", "lore": "Придуман для игры по мотивам рассказов о вихрях. На развилках путает не следы, а направление снежинок.", "hp": 29, "str": 9, "agi": 7, "def": 5, "xp": 13, "gold": 9, "elems": ["storm"], "skill": "hypno", "mat": "frost", "soft": true},
+	"rosehip_beast": {"name": "Шиповник из Крево", "lore": "Игровое существо, выросшее из колючих зарослей в руинах. В ягодах прячет осколки звёзд.", "hp": 32, "str": 10, "agi": 8, "def": 5, "xp": 14, "gold": 10, "elems": ["nature"], "skill": "venom", "mat": "starshard", "soft": true},
+	"cold_lantern": {"name": "Сторож холодного света", "lore": "Придуманный для Крево ночной сторож. Его синий фонарь показывает следы только в лунном свете.", "hp": 29, "str": 10, "agi": 8, "def": 5, "xp": 14, "gold": 10, "elems": ["dark"], "skill": "drain", "mat": "starshard", "soft": true},
+	"star_chameleon": {"name": "Звёздный прыгун", "lore": "Вымышленная ящерица. Пятна на её спине повторяют рисунок звёзд над Крево.", "hp": 31, "str": 10, "agi": 9, "def": 5, "xp": 14, "gold": 10, "elems": ["light"], "skill": "cast", "mat": "starshard"},
 }
 const ZONES := {
-	"route": {"pool": ["slime", "shroom", "flower", "beetle", "owl"], "lv": [1, 3]},
-	"forest": {"pool": ["fox", "bat", "wisp", "snake", "golem", "owl", "shroom"], "lv": [4, 7]},
-	"cave": {"pool": ["bat", "cslime", "golem", "snake", "gargoyle"], "lv": [7, 10]},
-	"tower": {"pool": ["owl", "wisp", "imp", "gargoyle", "fox"], "lv": [10, 13]},
-	"ash1": {"pool": ["ashwolf", "cinder", "emberbeetle", "ashslime"], "lv": [14, 20]},
-	"ash2": {"pool": ["ashwolf", "cinder", "ashgolem", "magmasnake", "emberbeetle"], "lv": [20, 28]},
-	"snow": {"pool": ["frostowl", "iceslime", "yeti", "frostfox"], "lv": [28, 35]},
-	"ruins": {"pool": ["starimp", "wraith", "starguard", "voidwisp"], "lv": [35, 45]},
+	"route": {"pool": ["slime", "shroom", "flower", "beetle", "owl", "vodianik", "lily_rusalka", "reedling", "spring_glass"], "lv": [1, 3]},
+	"forest": {"pool": ["fox", "bat", "wisp", "snake", "golem", "owl", "shroom", "birch_leshy", "silver_bird", "duckweed_maiden", "hollow_guard", "peat_strider"], "lv": [4, 7]},
+	"cave": {"pool": ["bat", "cslime", "golem", "snake", "gargoyle", "lantern_miner", "chalk_crab", "amber_bat", "copper_revenant"], "lv": [7, 10]},
+	"tower": {"pool": ["owl", "wisp", "imp", "gargoyle", "fox", "key_keeper", "mirror_ghost", "hooded_owl", "roof_griffin"], "lv": [10, 13]},
+	"ash1": {"pool": ["ashwolf", "cinder", "emberbeetle", "ashslime", "ember_ram", "ash_reaper", "bellows_lizard", "cinder_kestrel"], "lv": [14, 20]},
+	"ash2": {"pool": ["ashwolf", "cinder", "ashgolem", "magmasnake", "emberbeetle", "heather_giant", "basalt_turtle", "copper_cap"], "lv": [20, 28]},
+	"snow": {"pool": ["frostowl", "iceslime", "yeti", "frostfox", "frost_stag", "winter_seer", "crosswind"], "lv": [28, 35]},
+	"ruins": {"pool": ["starimp", "wraith", "starguard", "voidwisp", "rosehip_beast", "cold_lantern", "star_chameleon"], "lv": [35, 45]},
 }
 
 const SCHOOLS := {
@@ -405,6 +435,7 @@ const COMBOS := {
 const COMBO_LIST := ["wave>bolt", "vine>spark", "spark>wave", "bolt>wave", "flash>attack"]
 
 const QUESTS := {
+	"bridge_lantern": {"name": "Фонарь у переправы", "giver": "Старейшина"},
 	"main": {"name": "Туман над Вязынкой", "giver": "Старейшина"},
 	"fires": {"name": "Огни над туманом", "giver": "Старейшина", "desc": "Зажги Сторожевые огни в четырёх деревнях и создай Сердце рассвета."},
 	"cat": {"name": "Пропавшая кошка", "giver": "Жительница Вязынки", "desc": "Кошка Мурка убежала в Поозерье. Найди её и верни хозяйке."},
@@ -463,8 +494,13 @@ const SIDEQ := {
 	"smith2_1": {"npc": "smith2", "name": "Мех зюзи", "kind": "collect", "t": "fur", "n": 6, "lvl": 30, "gold": 450, "xp": 320, "items": ["megapotion"], "offer": "Мех зюзи не боится мороза. Принеси 6 клочков — подобью доспехи.", "done": "Тёплые латы будут!"},
 	"smith2_2": {"npc": "smith2", "name": "Звёздная сталь", "kind": "collect", "t": "starshard", "n": 4, "lvl": 36, "gold": 600, "xp": 420, "items": ["hiether:2"], "offer": "Из осколков звёзд куют лучшие клинки. Принеси 4.", "done": "Сталь светится! Чудо."},
 	"mage4_1": {"npc": "mage4", "name": "Морок над руинами", "kind": "kill", "t": "voidwisp", "n": 6, "lvl": 37, "gold": 580, "xp": 440, "items": ["elixir"], "offer": "Мороки застилают звёзды над Крево. Развей шестерых.", "done": "Небо чистое. Я вижу звёзды!"},
+	"folklore_ferry": {"npc": "ferryman", "name": "Плетёное укрытие", "kind": "kill", "t": "reedling", "n": 2, "lvl": 2, "gold": 35, "xp": 30, "items": ["potion:2"], "offer": "Перевозчик Алесь: Камышовые шмыги спрятались в рыбацких вершах в Поозерье. Прогони двух, пока они не столкнули все ловушки в реку.", "done": "Перевозчик Алесь: Верши на месте. Теперь можно ставить их на ночь."},
+	"folklore_forest": {"npc": "forester", "name": "Дупло на старой тропе", "kind": "kill", "t": "hollow_guard", "n": 2, "lvl": 5, "gold": 75, "xp": 55, "items": ["ether:2"], "offer": "Лесница Руся: Дупляники облюбовали тропу в пуще. Подойди к старым дуплам осторожно и разгони двух, чтобы путники могли пройти.", "done": "Лесница Руся: Тропу слышно только под ногами. Спасибо."},
+	"folklore_mine": {"npc": "surveyor", "name": "Метки в белой пыли", "kind": "kill", "t": "chalk_crab", "n": 2, "lvl": 8, "gold": 105, "xp": 75, "items": ["repairkit:2"], "offer": "Мерщик Вацлав: Меловые клешни затирают мои отметки. Разгони двух в копях, а я восстановлю знаки на стенах.", "done": "Мерщик Вацлав: Теперь по отметкам и домой, и обратно."},
+	"folklore_archive": {"npc": "archivist", "name": "Ключ от пустой двери", "kind": "kill", "t": "key_keeper", "n": 2, "lvl": 11, "gold": 135, "xp": 105, "items": ["antidote:2"], "offer": "Летописец Микита: Ключники утащили печати из архивного сундука. Прогони двух в замке, тогда я смогу забрать своё.", "done": "Летописец Микита: Печати вернулись на полку. Теперь можно закрывать зал."},
+	"folklore_star": {"npc": "stargazer", "name": "Холодный свет", "kind": "kill", "t": "cold_lantern", "n": 2, "lvl": 35, "gold": 310, "xp": 280, "items": ["hiether:2"], "offer": "Ученица Наста: Холодные сторожа сбивают отсчёт на звёздном круге. Прогони двух заблудившихся духов с тропы возле руин.", "done": "Ученица Наста: Сегодня в круге одни звёзды. Можно сверить записи."},
 }
-const SIDEQ_ORDER := ["elder_1", "elder_2", "healer_1", "healer_2", "merchant_1", "merchant_2", "kid_1", "kid_2", "woman_1", "woman_2", "traveler_1", "traveler_2", "fisher_1", "fisher_2", "hermit_1", "hermit_2", "mayor_1", "smith_1", "smith_2", "alchemist_1", "alchemist_2", "merchant2_1", "merchant2_2", "healer2_1", "cook_1", "cook_2", "miner_1", "miner_2", "mage_1", "mage2_1", "headman_1", "headman_2", "hunter_1", "hunter_2", "merchant3_1", "merchant3_2", "healer3_1", "mage3_1", "commander_1", "commander_2", "merchant4_1", "healer4_1", "healer4_2", "smith2_1", "smith2_2", "mage4_1"]
+const SIDEQ_ORDER := ["elder_1", "elder_2", "healer_1", "healer_2", "merchant_1", "merchant_2", "kid_1", "kid_2", "woman_1", "woman_2", "traveler_1", "traveler_2", "fisher_1", "fisher_2", "hermit_1", "hermit_2", "mayor_1", "smith_1", "smith_2", "alchemist_1", "alchemist_2", "merchant2_1", "merchant2_2", "healer2_1", "cook_1", "cook_2", "miner_1", "miner_2", "mage_1", "mage2_1", "headman_1", "headman_2", "hunter_1", "hunter_2", "merchant3_1", "merchant3_2", "healer3_1", "mage3_1", "commander_1", "commander_2", "merchant4_1", "healer4_1", "healer4_2", "smith2_1", "smith2_2", "mage4_1", "folklore_ferry", "folklore_forest", "folklore_mine", "folklore_archive", "folklore_star"]
 # ---------- путь мастера ----------
 const GOODS_RCP := {"berry+herb": 0, "branch+wax": 0, "berry+honey": 0, "cap+egg": 1, "branch+flax": 1, "flax+flax": 1, "flax+wax": 1,
 	"honey+petal": 2, "crystal+wax": 2, "linen+petal": 3, "resin+wax": 0, "herb+mint": 0, "honey+rowan": 1, "amber+linen": 2}
@@ -489,7 +525,7 @@ const BEACONS := {
 }
 const DAWN := {"name": "Сердце рассвета", "items": {"goldfish": 1, "crystal": 3, "fogcharm": 2, "honey": 3, "sash": 1}, "rank": 3}
 
-const QUEST_ORDER := ["fires", "main", "cat", "soup", "shiny", "golems", "fish", "main2", "wolves", "shards"]
+const QUEST_ORDER := ["bridge_lantern", "fires", "main", "cat", "soup", "shiny", "golems", "fish", "main2", "wolves", "shards"]
 
 # ===================== крафт: сочетания =====================
 # пары предметов (порядок неважен): результат, количество, шанс
@@ -574,6 +610,36 @@ const BARKS := {
 	"voidwisp": ["Смотри в меня…", "Домой не вернёшься…", "Сон — это явь…", "Кто ты? Кто я?", "Мерещится, мерещится…", "Растаю — и вернусь!"],
 	"boss": ["ХХХАА… ТЁПЛОЕ…", "ТУМАН ВЕЧЕН!", "СОЛНЦЕ ПОГАСНЕТ!", "ДЫХАНИЕ МАРЫ!", "СВЕТ… ЖЖЁТ…", "ТЫ ЗАБЛУДИШЬСЯ НАВСЕГДА!"],
 	"ashlord": ["ГОРИ!", "СЕСТРА МАРА, Я ОТОМЩУ!", "ПУЩИ И ВОДЫ — МОИ!", "ЧЕШУЮ НЕ ПРОБИТЬ!", "ЖАР ВЕЛИКОГО ЦМОКА!", "ПЕПЕЛ… ТЫ БУДЕШЬ ПЕПЛОМ!"],
+	"vodianik": ["Тише. Вода слушает."],
+	"lily_rusalka": ["Не рви цветы с моего берега."],
+	"reedling": ["Плеск! Это ветер, это не я."],
+	"birch_leshy": ["Здесь была тропа. Была."],
+	"silver_bird": ["Слышишь, как идёт дождь?"],
+	"duckweed_maiden": ["По кочкам иди, не по воде."],
+	"hollow_guard": ["Я тут жил до тебя."],
+	"peat_strider": ["Эта кочка моя."],
+	"spring_glass": ["Родник не для грязных сапог."],
+	"lantern_miner": ["Иди на свет, пока он твой."],
+	"chalk_crab": ["Моя черта. Не стирай."],
+	"amber_bat": ["Держи глаза на фонаре."],
+	"copper_revenant": ["В этой жиле пусто. Дальше не ходи."],
+	"key_keeper": ["Для этой двери ключа нет."],
+	"mirror_ghost": ["Оборачивайся медленно."],
+	"hooded_owl": ["Кто там читает ночью?"],
+	"roof_griffin": ["Уйди с чердака."],
+	"ember_ram": ["Отойди от золы."],
+	"ash_reaper": ["За межу не ступай."],
+	"bellows_lizard": ["Тлеет. Ещё тлеет."],
+	"cinder_kestrel": ["Береги брови."],
+	"heather_giant": ["Мне камень — подушка."],
+	"basalt_turtle": ["Тише. Я греюсь."],
+	"copper_cap": ["У меня под шляпой простор."],
+	"frost_stag": ["Снег помнит твои шаги."],
+	"winter_seer": ["До рассвета ещё далеко."],
+	"crosswind": ["Куда дуло, туда и шёл."],
+	"rosehip_beast": ["Здесь мой сад."],
+	"cold_lantern": ["Свет держи низко."],
+	"star_chameleon": ["Отсюда видно всё небо."],
 }
 
 # ===================== деревни и репутация =====================
@@ -601,7 +667,7 @@ const AMBIENT_NPCS := {
 const HEADS := ["elder", "mayor", "headman", "commander"]
 # особые приветствия: вопрос и три ответа [текст, репутация, ответ NPC]
 const GREET := {
-	"elder": ["Старейшина: Ты вырос на моих глазах. Готов ли ты помочь деревне?", [["Конечно, старейшина! Всё сделаю.", 3, "Старейшина: Я в тебе не сомневался."], ["Посмотрим, что можно сделать.", 0, "Старейшина: Хм. Честный ответ."], ["Опять я? Пусть другие стараются.", -4, "Старейшина: Эх… Молодёжь пошла."]]],
+	"elder": ["Старейшина: Мила говорила, что ты приедешь. Пока мы ищем её, поможешь Вязынке?", [["Конечно, старейшина! Всё сделаю.", 3, "Старейшина: Тогда начнём с переправы."], ["Посмотрим, что можно сделать.", 0, "Старейшина: Хм. Честный ответ."], ["Опять я? Пусть другие стараются.", -4, "Старейшина: Эх… Молодёжь пошла."]]],
 	"mayor": ["Староста: Чужак? Что привело тебя в Гольшаны?", [["Я пришёл помочь против тумана.", 3, "Староста: Добрые вести! Нам нужна помощь."], ["Ищу старые легенды.", 0, "Староста: Легенд у нас хватает."], ["Не твоё дело, старик.", -4, "Староста: Вот как… Запомню."]]],
 	"mage": ["Маг: Магия — дар, а не игрушка. Зачем она тебе?", [["Чтобы защищать людей.", 3, "Маг: Достойная цель."], ["Чтобы стать сильнее.", 0, "Маг: Сила — тоже цель… пока."], ["Хочу, чтобы все меня боялись.", -4, "Маг: С таким подходом учить тебя опасно."]]],
 	"merchant": ["Торговец: Покупаешь или глазеешь?", [["Твои товары славятся на всю округу!", 3, "Торговец: Ха, приятно слышать! Заходи почаще."], ["Сначала посмотрю.", 0, "Торговец: Смотри, за погляд денег не берём."], ["Цены у тебя грабительские.", -3, "Торговец: Не нравится — не бери!"]]],
@@ -639,6 +705,36 @@ const PETS := {
 	"wraith": {"drain": 0.2, "desc": "Атаки возвращают 20% урона как HP."},
 	"starguard": {"def": 8.0, "atk": 0.1, "desc": "Защита +8, атака +10%."},
 	"voidwisp": {"mag": 0.2, "crit": 0.05, "desc": "Магия +20%, крит +5%."},
+	"vodianik": {"regen": 0.025, "desc": "Восстанавливает 2,5% HP за ход."},
+	"lily_rusalka": {"regen": 0.025, "desc": "Восстанавливает 2,5% HP за ход."},
+	"reedling": {"poison": 0.12, "desc": "Помогает наложить яд (12%)."},
+	"birch_leshy": {"poison": 0.12, "desc": "Помогает наложить яд (12%)."},
+	"silver_bird": {"crit": 0.05, "desc": "Добавляет 5% к шансу критического удара."},
+	"duckweed_maiden": {"poison": 0.12, "desc": "Помогает наложить яд (12%)."},
+	"hollow_guard": {"poison": 0.12, "desc": "Помогает наложить яд (12%)."},
+	"peat_strider": {"regen": 0.025, "desc": "Восстанавливает 2,5% HP за ход."},
+	"spring_glass": {"regen": 0.025, "desc": "Восстанавливает 2,5% HP за ход."},
+	"lantern_miner": {"atk": 0.07, "desc": "Увеличивает атаку на 7%."},
+	"chalk_crab": {"def": 2.0, "desc": "Даёт +2 защиты."},
+	"amber_bat": {"crit": 0.05, "desc": "Добавляет 5% к шансу критического удара."},
+	"copper_revenant": {"def": 2.0, "desc": "Даёт +2 защиты."},
+	"key_keeper": {"drain": 0.06, "desc": "Возвращает 6% нанесённого урона в виде HP."},
+	"mirror_ghost": {"mag": 0.07, "desc": "Увеличивает магию на 7%."},
+	"hooded_owl": {"drain": 0.06, "desc": "Возвращает 6% нанесённого урона в виде HP."},
+	"roof_griffin": {"def": 2.0, "desc": "Даёт +2 защиты."},
+	"ember_ram": {"atk": 0.07, "desc": "Увеличивает атаку на 7%."},
+	"ash_reaper": {"poison": 0.12, "desc": "Помогает наложить яд (12%)."},
+	"bellows_lizard": {"atk": 0.07, "desc": "Увеличивает атаку на 7%."},
+	"cinder_kestrel": {"atk": 0.07, "desc": "Увеличивает атаку на 7%."},
+	"heather_giant": {"def": 2.0, "desc": "Даёт +2 защиты."},
+	"basalt_turtle": {"def": 2.0, "desc": "Даёт +2 защиты."},
+	"copper_cap": {"poison": 0.12, "desc": "Помогает наложить яд (12%)."},
+	"frost_stag": {"regen": 0.025, "desc": "Восстанавливает 2,5% HP за ход."},
+	"winter_seer": {"regen": 0.025, "desc": "Восстанавливает 2,5% HP за ход."},
+	"crosswind": {"crit": 0.05, "desc": "Добавляет 5% к шансу критического удара."},
+	"rosehip_beast": {"poison": 0.12, "desc": "Помогает наложить яд (12%)."},
+	"cold_lantern": {"drain": 0.06, "desc": "Возвращает 6% нанесённого урона в виде HP."},
+	"star_chameleon": {"mag": 0.07, "desc": "Увеличивает магию на 7%."},
 }
 
 const STAT_NAMES := {"str": "СИЛ", "agi": "ЛОВ", "int": "ИНТ"}

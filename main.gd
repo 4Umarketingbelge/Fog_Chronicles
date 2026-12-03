@@ -50,6 +50,13 @@ const START_RECIPES := ["branch+plume", "herb+herb", "gel+herb", "herb+rowan", "
 const TOWER_DOOR := Vector2i(87, 13)
 # двор мастера над домом в Вязынке: x1..10 y1..3 + полоса x8..10 y4..5 справа от дома, калитка к дороге
 const PLOT := Rect2i(1, 1, 10, 5)
+const Folklore = preload("res://folklore.gd")
+const FOLKLORE_JOURNAL := "folklore_books"
+const HOME_BENCH := Vector2i(112, 46)
+const BRIDGE_LANTERN := Vector2i(22, 6)
+const BRIDGE_LANTERN_ID := "bridge_lantern"
+const BRIDGE_CANDLE_RECIPE := "resin+wax"
+const BRIDGE_CANDLE_MATERIALS := {"resin": 1, "wax": 1}
 const PLOT_GATE := Vector2i(9, 6)
 const BOARDS := {"brod": Vector2i(18, 5), "kamenka": Vector2i(82, 6), "ugol": Vector2i(116, 5), "zastava": Vector2i(144, 6)}
 const BEACON_POS := {"brod": Vector2i(20, 10), "kamenka": Vector2i(82, 10), "ugol": Vector2i(126, 5), "zastava": Vector2i(146, 10)}
@@ -223,6 +230,8 @@ var enemy := {}
 var bq: Array = []
 var battle_over := false
 var after_battle := Callable()
+var bridge_lantern_battle := false
+var folklore_books := {}
 var bmenu := ""
 var bsel := 0
 var defending := false
@@ -335,6 +344,7 @@ func _ready() -> void:
 	build_ach()
 	build_map()
 	set_npcs()
+	place_folklore_books()
 	equip = empty_equip()
 	equip["weapon"] = gear_from_id("stick")
 	equip["chest"] = gear_from_id("jacket")
@@ -1373,8 +1383,9 @@ func start_game(loaded: bool) -> void:
 	if loaded:
 		show_banner(zone)
 	else:
-		say(["Деревня Вязынка. Уже много дней с юга ползёт странный туман…\n{name}, пора вставать!",
-			"Старейшина хотел тебя видеть.\nZ — говорить, Shift — бег, Esc — меню (статы, вещи, магия)."])
+		say(["В последнем письме Мила звала тебя в Вязынку. Она снимала комнату у старого моста и записывала сказки, которые рассказывали по вечерам.",
+			"Вы собирались жить здесь вместе. Когда ты приехал, в комнате лежали её дорожная сумка и листы с записями. Кровать не тронута. Никто не видел Милу с той ночи, когда с юга поднялся туман.",
+			"Старейшина ждёт тебя у площади.\nZ — говорить, Shift — бег, Esc — меню."])
 
 
 func _process(delta: float) -> void:
@@ -1505,6 +1516,7 @@ func begin_walk() -> bool:
 
 
 func on_step() -> void:
+	collect_folklore_book(ptile)
 	steps_since += 1
 	stats["steps"] = stats.get("steps", 0) + 1
 	var z := zone_of(ptile)
@@ -1588,6 +1600,8 @@ func show_banner(s: String) -> void:
 
 func interact() -> void:
 	var tt: Vector2i = ptile + VEC[face]
+	if collect_folklore_book(tt):
+		return
 	if nodes.has(tt) and int(nodes[tt]["cd"]) <= 0 and npc_at(tt) == null:
 		gather(tt)
 		return
@@ -1606,7 +1620,10 @@ func interact() -> void:
 На юге — Браславские гряды и Руины Крево. Ур. 14–45!")
 			elif tt.x == 58:
 				say("← Поозерье    ГОЛЬШАНЫ\nКузница · Алхимик · Лавка · Гольшанский замок (на юго-востоке)")
-			elif tt.x == 22:
+			elif tt == BRIDGE_LANTERN:
+				if q(BRIDGE_LANTERN_ID) > 0:
+					check_bridge_lantern()
+					return
 				say("← Вязынка   Поозерье →\nЗа мостом — луга. Дальше на юг — Беловежская пуща.")
 			else:
 				say("ВНИМАНИЕ: Беловежская пуща. Монстры здесь куда опаснее!\nСовет: подбирай магию под стихию врага.")
@@ -1681,6 +1698,8 @@ func open_bench() -> void:
 
 func interact_label() -> String:
 	var tt: Vector2i = ptile + VEC[face]
+	if folklore_books.has(tt):
+		return "Подобрать книгу"
 	if nodes.has(tt) and int(nodes[tt]["cd"]) <= 0 and npc_at(tt) == null:
 		return "Собрать"
 	var n: Variant = npc_at(tt)
@@ -1690,7 +1709,7 @@ func interact_label() -> String:
 		"X":
 			return "Открыть"
 		"S":
-			return "Читать"
+			return "Осмотреть фонарь" if tt == BRIDGE_LANTERN and q(BRIDGE_LANTERN_ID) > 0 else "Читать"
 		"b":
 			return "Спать"
 		"z":
@@ -2323,25 +2342,24 @@ func house_at(p: Vector2i) -> Dictionary:
 
 # ---------- реплики ----------
 func talk_elder() -> void:
-	if boss_defeated:
+	if q(BRIDGE_LANTERN_ID) == 1 and flags.has("bridge_lantern_clue"):
+		finish_bridge_lantern()
+	elif boss_defeated:
 		say(["Старейшина: Туман ушёл! {name}, ты спас Вязынку!", "Песни о тебе будут петь у каждого костра.",
 			"— КОНЕЦ —\nСпасибо за игру! Можешь гулять и качаться дальше."])
-	elif is_master() and not flags.has("sword"):
-		elder_master()
+	elif is_master_peace():
+		if not auto and q(BRIDGE_LANTERN_ID) == 0 and not flags.has("dawn"):
+			offer_bridge_lantern(elder_master)
+		else:
+			elder_master()
 	elif not flags.has("dagger") and auto:
 		elder_warrior()
 	elif not flags.has("dagger"):
 		ask("Старейшина: А, вот и ты, {name}! С юга ползёт туман. Чем думаешь заняться?", [
-			["Путь воина: возьму оружие и пойду на чудищ.", 0, func(): elder_warrior()],
-			["Путь мастера: буду жить, растить и мастерить.", 0, func(): elder_choose_master()]])
-	elif false:
-		flags["dagger"] = true
-		quests["main"] = 1
-		add_item("dagger")
-		say(["Старейшина: А, вот и ты, {name}!", "Из Беловежской пущи выползла Мара — дух тумана и мрака. Она засела у пещеры в дальнем углу пущи.",
-			"Но туман вокруг неё так густ, что её не увидеть. Староста Гольшан знает старые легенды — иди к нему, на восток.",
-			"Возьми этот кинжал. Экипируй его в меню (Esc → Вещи).", "Получен Кинжал! (Esc → Журнал — список заданий)"])
-		music.play_sfx("coin")
+			["Путь воина: возьму оружие и пойду на чудищ.", 0, elder_warrior],
+			["Путь мастера: буду жить, растить и мастерить.", 0, elder_choose_master]])
+	elif not auto and q(BRIDGE_LANTERN_ID) == 0:
+		offer_bridge_lantern()
 	else:
 		say("Старейшина: С каждым уровнем распределяй очки в СИЛ, ЛОВ и ИНТ. Интеллект открывает новые заклинания!")
 
@@ -2350,21 +2368,106 @@ func elder_warrior() -> void:
 	flags["dagger"] = true
 	quests["main"] = 1
 	add_item("dagger")
-	say(["Старейшина: Смелый выбор!", "Из Беловежской пущи выползла Мара — дух тумана и мрака. Она засела у пещеры в дальнем углу пущи.",
-		"Но туман вокруг неё так густ, что её не увидеть. Староста Гольшан знает старые легенды — иди к нему, на восток.",
-		"Возьми этот кинжал. Экипируй его в меню (Esc → Вещи).", "Получен Кинжал! (Esc → Журнал — список заданий)"])
 	music.play_sfx("coin")
+	say(["Старейшина: Возьми кинжал и надень его из сумки. На востоке, в Гольшанах, староста знает предания о тумане.",
+		"Милу в последний раз видели у переправы. В ту ночь туда побежала и Мурка. Осмотри фонарь у указателя на востоке деревни."],
+		Callable() if auto else start_bridge_lantern)
 
 
 func elder_choose_master() -> void:
 	become_master()
 	music.play_sfx("levelup")
-	say(["Старейшина: Мастер… Давно в Вязынке не было настоящего мастера.",
-		"Слушай легенду. Когда-то деревни берегли Сторожевые огни — их делали руками мастеров. Огни забыли, и пришёл туман.",
-		"Зажги огни в Вязынке, Гольшанах, Лынтупах и Дудутках — и создай Сердце рассвета. Тогда туман уйдёт навсегда.",
-		"Вот тебе оберег-туманник: чудища тебя не тронут. А за домом — калитка на твой участок: грядки, ягодник, камни, пруд.",
-		"Получено: удочка, верстак в доме, семена. Расти, мастери, бери заказы на доске у дороги. Сон в кровати — новый день.",
-		"Захочешь взять меч — приходи ко мне."])
+	say(["Старейшина: Деревни берегли Сторожевые огни. Их забросили, а теперь с юга ползёт туман.",
+		"Вот оберег-туманник. Чудища тебя не тронут. За домом твой участок, а внутри — верстак.",
+		"Мила пошла к переправе, когда там погас фонарь. Ганна знает, чем заменить свечу. Может, при свете найдёшь её след.",
+		"Потом зажги Сторожевые огни четырёх деревень и создай Сердце рассвета. Захочешь взять меч — приходи."],
+		Callable() if auto else start_bridge_lantern)
+
+
+func offer_bridge_lantern(other := Callable()) -> void:
+	ask("Старейшина: На переправе этой ночью погас фонарь. Глянешь, что там стряслось?", [
+		["Займусь фонарём.", 0, start_bridge_lantern],
+		["Пока у меня другое дело.", 0, other]])
+
+
+func start_bridge_lantern() -> void:
+	if q(BRIDGE_LANTERN_ID) != 0:
+		return
+	quests[BRIDGE_LANTERN_ID] = 1
+	show_toast("Новое задание: Фонарь у переправы")
+
+
+func bridge_lantern_goal() -> Vector2i:
+	if q(BRIDGE_LANTERN_ID) != 1:
+		return Vector2i(-1, -1)
+	if flags.has("bridge_lantern_clue"):
+		return Vector2i(16, 5)
+	if is_master_peace():
+		if not flags.has("bridge_lantern_recipe") or (inv.get("resin_candle", 0) <= 0 and bridge_candle_missing()):
+			return D.AMBIENT_NPCS["beekeeper"][0]
+		if inv.get("resin_candle", 0) <= 0:
+			return HOME_BENCH if HOME.has_point(ptile) else HOME_DOOR
+	return BRIDGE_LANTERN
+
+
+func bridge_candle_missing() -> bool:
+	return BRIDGE_CANDLE_MATERIALS.keys().any(func(id): return inv.get(id, 0) < BRIDGE_CANDLE_MATERIALS[id])
+
+
+func bridge_lantern_supplies() -> void:
+	flags["bridge_lantern_recipe"] = true
+	learn_recipe(BRIDGE_CANDLE_RECIPE)
+	if not flags.has("bridge_lantern_supply") and inv.get("resin_candle", 0) <= 0:
+		flags["bridge_lantern_supply"] = true
+		for id in BRIDGE_CANDLE_MATERIALS:
+			if inv.get(id, 0) < BRIDGE_CANDLE_MATERIALS[id]:
+				add_item(id)
+	elif inv.get("resin_candle", 0) <= 0 and bridge_candle_missing():
+		say("Пасечница Ганна: Если потерял припасы, воск можно собрать с улья на участке, а смолу — у сосен в Беловежской пуще.")
+		return
+	say(["Пасечница Ганна: Фонарь отсырел. Смоляная свеча хорошо горит даже у воды.",
+		"Смолу и воск для первой свечи я приготовила. Дома на верстаке найди «Смоляную свечу» в книге рецептов и нажми «Соединить»."],
+		func(): show_toast("Рецепт открыт: Смоляная свеча"))
+
+
+func check_bridge_lantern() -> void:
+	if q(BRIDGE_LANTERN_ID) == 2:
+		say("Фонарь у переправы горит ровно. Теперь дорогу домой видно с другого берега.")
+		return
+	if flags.has("bridge_lantern_clue"):
+		say("На стекле остался знак из трёх волн. Расскажи о нём Старейшине.")
+		return
+	if is_master_peace():
+		if not flags.has("bridge_lantern_recipe") or inv.get("resin_candle", 0) <= 0:
+			say(quest_text(BRIDGE_LANTERN_ID))
+			return
+		remove_item("resin_candle")
+		find_bridge_lantern_clue()
+		return
+	ask("У фонаря видны кошачьи следы. Старая верша под настилом двигается. Из неё выглядывает камышовый шмыг.", [
+		["Отогнать шмыга.", 0, func(): start_battle("reedling", 1, false, true)],
+		["Отойти и приготовиться.", 0, Callable()]])
+
+
+func find_bridge_lantern_clue(tamed := false) -> void:
+	flags["bridge_lantern_clue"] = true
+	var line := "Смоляная свеча загорается. В её свете на стекле проступает знак из трёх волн." if is_master_peace() else "Шмыг бросает вершу и скрывается под настилом. В мокрой траве лежит стекло от фонаря со знаком из трёх волн."
+	if tamed:
+		line = "Шмыг берёт угощение и вытаскивает из верши стекло от фонаря. На стекле вырезаны три волны."
+	say([line, "На крюке фонаря осталась красная нитка. Такой Мила перевязывала письма.",
+		"На полях её записей были нарисованы те же три волны. Расскажи о находке Старейшине."])
+
+
+func finish_bridge_lantern() -> void:
+	quests[BRIDGE_LANTERN_ID] = 2
+	gold += 25
+	change_rep("brod", 2)
+	if is_master_peace():
+		gain_cxp(5)
+	music.play_sfx("coin")
+	say(["Старейшина: Три волны… Таким знаком в Гольшанах метили фонари, чтобы их свет пробивался через туман.",
+		"Мила расспрашивала про этот знак. Староста в Гольшанах знает, откуда он взялся. Возьми нитку с собой. Иногда близкого человека легче найти по тому, что он оставил нам сам.",
+		"Получено 25 монет. Репутация в Вязынке +2."])
 
 
 func elder_master() -> void:
@@ -2412,7 +2515,7 @@ func talk_mayor() -> void:
 	if not flags.has("mayor"):
 		flags["mayor"] = true
 		say(["Староста: Ты из Вязынки? Значит, туман дошёл и до вас…",
-			"Легенда гласит: Мару можно увидеть лишь в свете Лунного фонаря.",
+			"Три волны — знак мастеров Лунного фонаря. Мила срисовала его у меня, прежде чем уйти к болотам. В свете этого фонаря можно увидеть Мару.",
 			"Фонарь хранится на вершине Гольшанского замка, на юго-востоке деревни. Его стережёт Перунов страж.",
 			"Вот ключ от замка. Будь осторожен: там водятся сильные монстры. Окрепни в Солигорских копях на севере."])
 		music.play_sfx("coin")
@@ -2672,7 +2775,7 @@ func menu_list() -> Array:
 		3:
 			return range(pets.size())
 		4:
-			return D.SIDEQ_ORDER.filter(func(id): return q(id) == 1) + D.QUEST_ORDER.filter(func(id): return q(id) > 0) + ["rep", "combos"] + D.SIDEQ_ORDER.filter(func(id): return q(id) == 2)
+			return D.SIDEQ_ORDER.filter(func(id): return q(id) == 1) + D.QUEST_ORDER.filter(func(id): return q(id) > 0) + [FOLKLORE_JOURNAL, "rep", "combos"] + D.SIDEQ_ORDER.filter(func(id): return q(id) == 2)
 		5:
 			return D.SPECIES.keys()
 		6:
@@ -2726,6 +2829,9 @@ func menu_input(dir: String, ok: bool, back: bool) -> void:
 	elif ok and lst.size() > 0:
 		var id = lst[mini(menu_sel, lst.size() - 1)]
 		match menu_tab:
+			4:
+				if id == FOLKLORE_JOURNAL:
+					read_folklore()
 			6:
 				var aa: Dictionary = ACH[int(id)]
 				if ach.has(aa["id"]):
@@ -2937,6 +3043,13 @@ func encounter() -> void:
 	if z == "" or is_master_peace():
 		return
 	var zd: Dictionary = D.ZONES[z]
+	var pool: Array = zd["pool"]
+	var hunts := D.SIDEQ_ORDER.filter(func(id):
+		var task: Dictionary = D.SIDEQ[id]
+		return id.begins_with("folklore_") and q(id) == 1 and task["t"] in pool and not sq_ready(id))
+	if not hunts.is_empty() and randf() < 0.40:
+		start_battle(D.SIDEQ[hunts.pick_random()]["t"], randi_range(zd["lv"][0], zd["lv"][1]), false)
+		return
 	if lvl >= int(zd["lv"][1]) + 6 and randf() < 0.6:
 		if randf() < 0.15:
 			show_toast("Мелкая нечисть разбегается при виде героя")
@@ -2944,7 +3057,7 @@ func encounter() -> void:
 	start_battle(zd["pool"].pick_random(), randi_range(zd["lv"][0], zd["lv"][1]), false)
 
 
-func start_battle(sp_id: String, lv: int, boss: bool) -> void:
+func start_battle(sp_id: String, lv: int, boss: bool, bridge_trial := false) -> void:
 	click_path.clear()
 	click_talk = NONE_T
 	choice = {}
@@ -2954,6 +3067,10 @@ func start_battle(sp_id: String, lv: int, boss: bool) -> void:
 	music.stop()
 	music.play_sfx("encounter")
 	pre_enemy = make_enemy(sp_id, lv, boss)
+	bridge_lantern_battle = bridge_trial
+	if bridge_trial:
+		pre_enemy.merge({"name": "Камышовый шмыг", "shiny": false, "el": "nature",
+			"weak": weak_of("nature"), "hp": 14, "mhp": 14, "str": 3.0, "xp": 5, "gold": 3}, true)
 	if cine_bat < 2 and cine_ok():
 		var big: bool = boss or pre_enemy["mini"]
 		var first: bool = D.SPECIES[sp_id].has("lore") and not known.has("lore:" + sp_id)
@@ -3234,6 +3351,8 @@ func try_tame(bonus := 0.0) -> Array:
 		pet_i = pets.size() - 1
 	battle_over = true
 	b_out = "tame"
+	if bridge_lantern_battle:
+		after_battle = func(): find_bridge_lantern_clue(true)
 	stats["tamed"] = stats.get("tamed", 0) + 1
 	music.play("victory")
 	return ["%s съедает лакомство и становится твоим питомцем!" % enemy["name"],
@@ -3644,6 +3763,8 @@ func check_enemy() -> Array:
 	battle_over = true
 	b_out = "win"
 	last_kill = enemy["sp"]
+	if bridge_lantern_battle:
+		after_battle = find_bridge_lantern_clue
 	stats["wins"] += 1
 	var out: Array = [func(): return enemy_die_fx(), "%s повержен%s!" % [enemy["name"], ge("", "а")]]
 	if enemy["boss"] and enemy["sp"] == "ashlord":
@@ -3654,8 +3775,7 @@ func check_enemy() -> Array:
 		var lg2 := roll_gear()
 		out.append(func(): return loot_gear(lg2))
 		out.append("Добыча: [%s] %s" % [D.RAR[lg2["r"]][0], lg2["name"]])
-		after_battle = func(): say(["Цмок рушится в пепел, и пламя в его глазах гаснет…", "Над Руинами Крево падает чистый снег. Восток свободен!",
-			"— ИСТИННЫЙ КОНЕЦ —\nСпасибо за игру! Старосты Лынтуп и Дудуток ждут тебя с почётом."])
+		after_battle = mila_reunion
 	elif enemy["boss"]:
 		boss_defeated = true
 		if flags.has("dawn"):
@@ -3666,7 +3786,9 @@ func check_enemy() -> Array:
 		var lg := roll_gear()
 		out.append(func(): return loot_gear(lg))
 		out.append("Добыча: [%s] %s" % [D.RAR[lg["r"]][0], lg["name"]])
-		after_battle = func(): say(["Мара рассеивается, как предрассветный туман…", "Над пущей впервые за много дней светит солнце.", "Вернись к старейшине! А ещё говорят, восточные ворота за Гольшанами теперь открыты…"])
+		after_battle = func(): say(["Когда Мара рассеивается, на камне проступают три волны. Рядом красной ниткой прихвачена страница из Милыных записей.",
+			"На полях её рукой написано, что путь знака лежит на восток и что жители могли не знать, куда она ушла.",
+			"У Гольшан теперь открыта восточная дорога. Спроси в Лынтупах, видели ли там Милу."])
 	else:
 		var sp: String = enemy["sp"]
 		if enemy["shiny"]:
@@ -3722,6 +3844,14 @@ func check_enemy() -> Array:
 			out.append(func(): return loot_gear(sg))
 			out.append("Вещь из комплекта: %s!" % sg["name"])
 	return out
+
+
+func mila_reunion() -> void:
+	say(["Когда гаснет пламя Цмока, за каменной аркой раздаётся знакомый голос. Мила трижды стучит в кладку, как стучала когда-то в твоё окно.",
+		"Мила: Я пыталась зажечь огонь, чтобы люди увидели дорогу из тумана. Когда Цмок перекрыл выход, я оставляла знаки там, где их не смоет дождём.",
+		"Она протягивает тебе огарок свечи. Ты достаёшь красную нитку и видишь, что на её дорожной тетради не хватает такой же.",
+		"Мила: Пойдём домой? Хочу услышать, что ты нашёл по дороге.",
+		"На рассвете вы вместе выходите из Крево. В Вязынке у переправы всё ещё горит свет."])
 
 
 func victory_fx() -> float:
@@ -3859,6 +3989,7 @@ func leave_battle() -> void:
 
 func leave_battle_now() -> void:
 	rage = 0.0
+	bridge_lantern_battle = false
 	state = WORLD
 	bmenu = ""
 	hst.erase("sleep")
@@ -4118,6 +4249,7 @@ func load_game() -> void:
 	hp = clampi(int(d["hp"]), 1, max_hp())
 	mp = clampi(int(d["mp"]), 0, max_mp())
 	set_npcs()
+	place_folklore_books()
 
 
 func txt(pos: Vector2, s: String, size := 9, col := INK, align := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
@@ -4243,6 +4375,54 @@ func time_tint() -> Color:
 	return [Color(0, 0, 0, 0), Color(1.0, 0.7, 0.4, 0.12), Color(0, 0, 0, 0), Color(1.0, 0.45, 0.2, 0.2), Color(0.05, 0.08, 0.32, 0.45)][m]
 
 
+func place_folklore_books() -> void:
+	folklore_books.clear()
+	if not flags.has("folklore_seed"):
+		flags["folklore_seed"] = randi()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(flags["folklore_seed"])
+	for area in Folklore.BOOK_SITES:
+		var sites: Array = Folklore.BOOK_SITES[area]
+		var point: Vector2i = sites[rng.randi_range(0, sites.size() - 1)]
+		if not flags.has("folklore_book:" + area):
+			folklore_books[point] = area
+
+
+func folklore_count() -> int:
+	return Folklore.BOOK_SITES.keys().filter(func(area): return flags.has("folklore_book:" + area)).size()
+
+
+func collect_folklore_book(point: Vector2i) -> bool:
+	if not folklore_books.has(point):
+		return false
+	var area: String = folklore_books[point]
+	folklore_books.erase(point)
+	flags["folklore_book:" + area] = true
+	music.play_sfx("coin")
+	var count := folklore_count()
+	show_toast("Сказка открыта. Esc → Журнал → Книги преданий" if count == Folklore.BOOK_SITES.size()
+		else "Книга преданий · %s · %d/%d" % [area, count, Folklore.BOOK_SITES.size()])
+	return true
+
+
+func read_folklore() -> void:
+	menu_open = false
+	if folklore_count() != Folklore.BOOK_SITES.size():
+		var missing := Folklore.BOOK_SITES.keys().filter(func(area): return not flags.has("folklore_book:" + area))
+		say("Осталось найти книги в этих краях.\n" + ", ".join(missing), func(): menu_open = true)
+		return
+	ask("«%s» собралась в одну сказку. На каком языке читать?" % Folklore.TITLE, [
+		["Па-беларуску", 0, func(): open_folklore_tale(true)],
+		["По-русски", 0, func(): open_folklore_tale(false)],
+		["Закрыть книгу", 0, func(): menu_open = true]])
+
+
+func open_folklore_tale(belarusian: bool) -> void:
+	var title := Folklore.TITLE + "\nБеларуская народная казка" if belarusian else "Лёгкий хлеб\nБелорусская народная сказка"
+	var story := Folklore.TALE_BE if belarusian else Folklore.TALE
+	say([title] + story + [Folklore.SOURCE], func(): menu_open = true)
+
+
 func draw_world() -> void:
 	var c0 := cam
 	var x0 := floori(c0.x / 16.0)
@@ -4266,6 +4446,18 @@ func draw_world() -> void:
 				draw_node(p, Vector2(p * 16) - c0)
 			if beds.has(p) or (k == "beacon:1"):
 				draw_special(p, Vector2(p * 16) - c0)
+			if p == BRIDGE_LANTERN:
+				var lamp := Vector2(p * 16) - c0 + Vector2(11, 6)
+				var lit := q(BRIDGE_LANTERN_ID) == 2 or (is_master_peace() and flags.has("bridge_lantern_clue"))
+				if lit:
+					magic_animation.glow(self, lamp, 12, Color("#ffb66d"), 0.53 + 0.11 * sin(t * 7.0))
+				draw_texture_rect(painted.item("lantern"), Rect2(lamp - Vector2(4, 5), Vector2(8, 10)), false,
+					Color.WHITE if lit else Color("#8c8790"))
+			if folklore_books.has(p):
+				var center := Vector2(p * 16) - c0 + Vector2(8, 11)
+				var glimmer := 0.47 + 0.22 * sin(t * 3.2 + p.x)
+				magic_animation.glow(self, center, 8, Color("#ffd996"), glimmer)
+				draw_texture_rect(painted.sheet("folklore_book"), Rect2(center - Vector2(5, 6), Vector2(10, 10)), false)
 	var objs := []
 	for h in houses:
 		objs.append([(h["y"] + h["h"]) * 16, 0, h])
@@ -4385,7 +4577,8 @@ func ground_frame(sprite: Texture2D, feet: Vector2, size: Vector2) -> Rect2:
 
 
 func hovers(id: String) -> bool:
-	return id in ["bat", "owl", "frostowl", "wisp", "wraith", "voidwisp"]
+	return id in ["bat", "owl", "frostowl", "wisp", "wraith", "voidwisp", "silver_bird", "amber_bat",
+		"mirror_ghost", "cinder_kestrel", "crosswind", "cold_lantern"]
 
 
 func draw_ground(kind: String, tile: Vector2i, area: Rect2, alpha := 1.0) -> void:
@@ -4577,7 +4770,7 @@ func draw_menu() -> void:
 				draw_texture_rect(mon_tex(pp), Rect2(249, 52, 48, 48), false)
 				draw_desc(D.PETS[pp["sp"]]["desc"] + " Резонанс: %s ×1.25. [Z — сделать активным]" % D.ELEM[pp["el"]][0])
 		4:
-			draw_list(lst, X, func(id): return D.QUESTS[id]["name"] if D.QUESTS.has(id) else (("◇ " + D.SIDEQ[id]["name"]) if D.SIDEQ.has(id) else ("Книга связок" if id == "combos" else "Репутация деревень")),
+			draw_list(lst, X, func(id): return D.QUESTS[id]["name"] if D.QUESTS.has(id) else (("◇ " + D.SIDEQ[id]["name"]) if D.SIDEQ.has(id) else ("Книга связок" if id == "combos" else ("Книги преданий" if id == FOLKLORE_JOURNAL else "Репутация деревень"))),
 				func(id): return "" if not (D.QUESTS.has(id) or D.SIDEQ.has(id)) else ("✓ выполнено" if q(id) == 2 else (sq_prog_text(id) if D.SIDEQ.has(id) else "в процессе")), 28, 284)
 			draw_desc(quest_text(lst[mini(menu_sel, lst.size() - 1)]))
 		5:
@@ -4591,6 +4784,23 @@ func draw_menu() -> void:
 
 
 func quest_text(id: String) -> String:
+	if id == FOLKLORE_JOURNAL:
+		var found := folklore_count()
+		if found == Folklore.BOOK_SITES.size():
+			return "Все книги собраны. Z — читать сказку «%s»." % Folklore.TITLE
+		return "Собрано %d/%d. В каждом краю спрятана одна книга. Первую можно найти в Вязынке. Z — список краёв." % [found, Folklore.BOOK_SITES.size()]
+	if id == BRIDGE_LANTERN_ID:
+		if q(id) == 2:
+			return "У переправы снова горит фонарь. Старейшина узнал знак трёх волн."
+		if flags.has("bridge_lantern_clue"):
+			return "Вернись к Старейшине и расскажи о знаке трёх волн."
+		if not is_master_peace():
+			return "Осмотри фонарь у указателя на востоке Вязынки. Надень кинжал из сумки."
+		if not flags.has("bridge_lantern_recipe"):
+			return "Поговори с пасечницей Ганной. Она подскажет, чем заменить свечу."
+		if inv.get("resin_candle", 0) > 0:
+			return "Вставь смоляную свечу в фонарь у указателя на востоке Вязынки."
+		return "Сделай смоляную свечу дома: книга рецептов на верстаке → смола и воск → «Соединить». Если материалов не хватает, вернись к Ганне."
 	if D.SIDEQ.has(id):
 		return sq_text(id)
 	if id == "rep":
@@ -4601,7 +4811,7 @@ func quest_text(id: String) -> String:
 	if id == "main2":
 		if flags.has("ashlord"):
 			return "Цмок повержен. Восток спасён!"
-		return "Победи Цмока в Руинах Крево (юго-восток, за Дудутками). Он очень силён — набери 40+ уровень."
+		return "Ищи след Милы в Руинах Крево, к юго-востоку от Дудуток. Там проснулся Цмок. Рекомендуемый уровень — 40 и выше."
 	if id == "combos":
 		var parts := []
 		for k in D.COMBO_LIST:
@@ -6407,6 +6617,9 @@ func draw_minimap() -> void:
 		elif symbol == "resident" and sq_mark(npc["id"]) != "":
 			symbol = "quest"
 		minimap_marker(point, symbol, chart, frame)
+	var goal := bridge_lantern_goal()
+	if goal.x >= 0:
+		minimap_marker(Vector2(goal) + Vector2(0.5, 0.5), "quest", chart, frame)
 	var hero_pos := target.position + (center - source.position) * float(chart["scale"])
 	minimap.player(self, hero_pos.clamp(frame.position + Vector2(4, 4), frame.end - Vector2(4, 4)), Vector2(VEC[face]))
 	draw_rect(frame, Color("#6e5c4d"), false, 1)
@@ -6918,10 +7131,20 @@ func talk_npc(n: Dictionary) -> void:
 	if is_master_peace() and n["col"].has("mon") and id != "cat":
 		say("Это чудище мастеру не по зубам. Обойди его стороной — или возьми меч у Старейшины.")
 		return
+	if id == "beekeeper" and is_master_peace() and bridge_lantern_goal() == n["home"]:
+		bridge_lantern_supplies()
+		return
+	if id == "elder" and q(BRIDGE_LANTERN_ID) == 1 and flags.has("bridge_lantern_clue"):
+		finish_bridge_lantern()
+		return
 	if id == "gate" and is_master() and not east_open():
 		ask_project("bridge")
 		return
-	if n["col"].has("mon") or not D.NPC_NAMES.has(id) or id == "gate" or D.AMBIENT_NPCS.has(id):
+	if D.AMBIENT_NPCS.has(id):
+		if auto or is_master_peace() or not sq_try(n):
+			n["talk"].call()
+		return
+	if n["col"].has("mon") or not D.NPC_NAMES.has(id) or id == "gate":
 		n["talk"].call()
 		return
 	var v := village_of(n["pos"])
@@ -7000,7 +7223,8 @@ func talk_headman() -> void:
 	match q("main2"):
 		0:
 			quests["main2"] = 1
-			say(["Староста Лынтуп: Пепел засыпает наши поля с тех пор, как в Руинах Крево пробудился огненный Цмок.",
+			say(["Староста Лынтуп: Девушка с красной ниткой на тетради прошла здесь перед первым пеплопадом. Искала сторожевой огонь. Больше я её не видел.",
+				"Пепел идёт со стороны Крево. Там пробудился огненный Цмок.",
 				"Он куда сильнее Мары. Набирайся сил: Нарочанский край, Браславские гряды, Святая гора…",
 				"Руины Крево — на юго-востоке, за Дудутками. Когда будешь готов (ур. 40+), сразись с ним."])
 			music.play_sfx("coin")
@@ -7111,7 +7335,9 @@ func click_to(tile: Vector2i) -> void:
 	click_talk = NONE_T
 	var goals := {}
 	var ch := tile_at(tile)
-	if npc_at(tile) != null or ch in ["X", "S"] or (ch == "~" and inv.has("rod")):
+	if folklore_books.has(tile):
+		goals[tile] = true
+	elif npc_at(tile) != null or ch in ["X", "S", "V"] or (ch == "~" and inv.has("rod")):
 		for d in VEC.values():
 			if passable(tile + d) or tile + d == ptile:
 				goals[tile + d] = true
@@ -7498,7 +7724,8 @@ func build_ach() -> void:
 	add_ach("b_cmok", "Победитель Цмока", "Одолей Цмока в Руинах Крево.", "flag", "ashlord", 1)
 	add_ach("seen10", "Любознательный", "Встреть 10 разных существ (бестиарий).", "seen", "", 10)
 	add_ach("seen20", "Знаток преданий", "Встреть 20 разных существ.", "seen", "", 20)
-	add_ach("seenall", "Хранитель легенд", "Заполни бестиарий целиком.", "seen", "", D.SPECIES.size())
+	add_ach("seenall", "Хранитель легенд", "Встреть 31 существо.", "seen", "", 31)
+	add_ach("seen61", "Большой бестиарий", "Встреть всех существ.", "seen", "", D.SPECIES.size())
 	var gd := {100: "Копилка", 500: "Тугой кошель", 1000: "Сундук монет", 5000: "Богач", 10000: "Магнат"}
 	for n in gd:
 		add_ach("gold%d" % n, gd[n], "Имей при себе %d монет." % n, "gold", "", n)
@@ -7531,8 +7758,8 @@ func build_ach() -> void:
 	add_ach("home1", "Хозяин", "Купи первое улучшение для дома.", "homeup", "", 1)
 	add_ach("home6", "Полная чаша", "Купи все улучшения для дома.", "homeup", "", HOME_UPS.size())
 	add_ach("schools2", "Две школы", "Выбери две школы магии.", "schools", "", 2)
-	for nq in [1, 5, 15, 30, 46]:
-		add_ach("sq%d" % nq, {1: "Добрая душа", 5: "Помощник", 15: "Мастер на все руки", 30: "Народный герой", 46: "Каждому по просьбе"}[nq],
+	for nq in [1, 5, 15, 30, 46, D.SIDEQ_ORDER.size()]:
+		add_ach("sq%d" % nq, {1: "Добрая душа", 5: "Помощник", 15: "Мастер на все руки", 30: "Народный герой", 46: "Каждому по просьбе", D.SIDEQ_ORDER.size(): "Дом, где ждут"}[nq],
 			"Выполни %d %s." % [nq, plural(nq, "побочное задание", "побочных задания", "побочных заданий")], "sqc", "", nq)
 	for qid in D.QUEST_ORDER:
 		add_ach("q_" + qid, "Задание: " + D.QUESTS[qid]["name"], "Выполни задание «%s»." % D.QUESTS[qid]["name"], "quest", qid, 1)
@@ -8592,6 +8819,10 @@ func craft_preview() -> Dictionary:
 	if not pv.is_empty() and pv["k"] != "none" and pv["k"] != "repair" and home_up.has("bench") and HOME.has_point(ptile):
 		pv["ch"] = minf(0.95, float(pv["ch"]) + 0.15)
 		pv["bench"] = true
+		if pv.get("key", "") == BRIDGE_CANDLE_RECIPE and is_master_peace() and q(BRIDGE_LANTERN_ID) == 1 and flags.has("bridge_lantern_recipe") and not flags.has("bridge_lantern_clue"):
+			pv["ch"] = 1.0
+			pv["bench"] = false
+			pv["note"] = "По рецепту Ганны. Одну свечу отнеси к переправе."
 	return pv
 
 
@@ -8898,7 +9129,7 @@ func build_home_room() -> void:
 	if home_up.has("oven"):
 		map[o.y + 1][o.x + 12] = "K"
 	if home_up.has("bench"):
-		map[o.y + 4][o.x + 12] = "V"
+		map[HOME_BENCH.y][HOME_BENCH.x] = "V"
 	if home_up.has("garden"):
 		for gp in [Vector2i(1, 6), Vector2i(2, 6), Vector2i(1, 7), Vector2i(2, 7)]:
 			map[o.y + gp.y][o.x + gp.x] = "G"
