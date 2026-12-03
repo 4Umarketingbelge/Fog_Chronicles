@@ -412,28 +412,21 @@ func heart(n: Node2D, ctr: Vector2, r: float, col: Color) -> void:
 
 
 func s_a_spell(n: Node2D, c: Dictionary, a: float, p: float, W: float, H: float) -> void:
-	var col := Color(c.get("col", "#8a6af0"))
-	sky(n, W, H, NIGHT, col.darkened(0.6))
-	var hc := Vector2(W / 2.0, H * 0.58)
-	var k := ez(seg(a, 0.2, 1.0))
-	xf(n, hc + Vector2(0, 14), a * 1.2, Vector2(1, 0.4))
-	for i in 3:
-		ring(n, Vector2.ZERO, (18 + i * 9) * k, Color(col, 0.8 - i * 0.2), 1.5)
-	var pts := PackedVector2Array()
-	for i in 6:
-		pts.append(Vector2(cos(i * TAU / 6.0 * 2.0), sin(i * TAU / 6.0 * 2.0)) * 30 * k)
-	pts.append(pts[0])
-	n.draw_polyline(pts, Color(col.lightened(0.3), 0.8), 1.0)
-	xr(n)
-	hero(n, hc - Vector2(16, 34), 2.0, "up")
-	for i in 8:
-		var ang := a * 2.5 + i * TAU / 8.0
-		var rr := 34.0 - seg(a, 1.0, 2.2) * 30.0
-		n.draw_circle(hc + Vector2(cos(ang) * rr, sin(ang) * rr * 0.5 - 14), 2.5, col.lightened(0.4))
-	if a > 2.2:
-		flash(n, W, H, a, 2.2, col.lightened(0.6), 0.35)
-		burst(n, hc + Vector2(0, -20), a, 2.2, 40, col.lightened(0.5), 90.0, 0.0, 1.0, 2.0, 6)
-		n.draw_rect(Rect2(hc.x - 3, 0, 6, hc.y - 20), Color(col.lightened(0.7), 1.0 - seg(a, 2.2, 3.0)))
+	var element: String = c.get("element", "fire")
+	var col: Color = m.magic_animation.COLORS.get(element, GOLD)
+	painted_backdrop(n, "forest", W, H, a)
+	n.draw_rect(Rect2(0, 0, W, H), Color(FRAME_INK, 0.46))
+	var from := Vector2(W * 0.29, H * 0.64)
+	var to := Vector2(W * 0.74, H * 0.38)
+	hero(n, from - Vector2(30, 37), 2.3, "right")
+	var q := seg(a, 0.48, 2.45)
+	if q < 0.46:
+		m.magic_animation.glow(n, from, 26.0, col, 0.4 * (1.0 - q))
+		m.magic_animation.projectile(n, from, to, q / 0.46, element, col, 0.85)
+	else:
+		var age := (q - 0.46) / 0.54
+		m.magic_animation.glow(n, to, 36.0, col, sin(age * PI) * 0.6)
+		m.magic_animation.impact(n, to, age, 0.86, element, col)
 
 
 func s_a_harvest(n: Node2D, c: Dictionary, a: float, p: float, W: float, H: float) -> void:
@@ -619,18 +612,17 @@ func s_a_faint(n: Node2D, c: Dictionary, a: float, p: float, W: float, H: float)
 
 
 func s_a_rage(n: Node2D, c: Dictionary, a: float, p: float, W: float, H: float) -> void:
-	var o := shake(a, 0.4, 2.6, 2.5)
-	sky(n, W, H, Color("#3a0a0a"), Color("#8a2a1a"))
-	var hc := Vector2(W / 2.0 - 16, H * 0.36) + o
-	for i in 24:
-		var ph := fposmod(a * 2.0 + rnd(i, 3), 1.0)
-		var x := hc.x + 16 + (rnd(i, 4) - 0.5) * 40
-		var y := hc.y + 44 - ph * 60
-		n.draw_rect(Rect2(x, y, 3, 4), Color("#ff6020").lerp(Color("#ffe060"), ph) * Color(1, 1, 1, 1.0 - ph))
-	hero(n, hc, 2.0, "down", 0, Color(1, 0.8, 0.8))
-	if a > 1.0:
-		ctext(n, W, 22, "ЯРОСТЬ!", 16, Color("#ff7040"), pop(seg(a, 1.0, 1.3)))
-	flash(n, W, H, a, 1.0, Color("#ff8040"), 0.3)
+	painted_backdrop(n, "lair", W, H, a)
+	n.draw_rect(Rect2(0, 0, W, H), Color("#241326", 0.39))
+	var from := Vector2(W * 0.28, H * 0.64)
+	var to := Vector2(W * 0.74, H * 0.51)
+	var q := seg(a, 0.30, 2.60)
+	var feet := Vector2(W * 0.27 + ez(seg(q, 0.23, 0.46)) * 14.0, H * 0.86)
+	var fighter: Texture2D = m.equipped_hero("battle", m.wardrobe.worn_sets(m.equip))
+	shadow(n, feet, 21, 3.0, 0.25)
+	m.magic_animation.rage(n, from, to, q, 0.84, true)
+	n.draw_texture_rect(fighter, m.ground_frame(fighter, feet, Vector2.ONE * minf(W * 0.67, H * 0.75)), false)
+	m.magic_animation.rage(n, from, to, q, 0.84, false)
 
 
 func s_a_combo(n: Node2D, c: Dictionary, a: float, p: float, W: float, H: float) -> void:
@@ -1288,7 +1280,7 @@ func ach_anime(n: Node2D, c: Dictionary, a: float, W: float, H: float) -> void:
 	var tk := ez(seg(a, 0.4, 0.7))
 	var card := Rect2(9, H - 33.0 + (1.0 - tk) * 38.0, W - 18, 30)
 	m.panel.draw(n.get_canvas_item(), card)
-	medal(n, card.position + Vector2(17, 15), 9, GILT)
+	n.draw_texture_rect(m.painted.achievement(c.get("theme", 7)), Rect2(card.position + Vector2(4, 2), Vector2(26, 26)), false)
 	var text_at := card.position + Vector2(34, 12)
 	txt(n, text_at, c.get("title", ""), 10, m.INK, card.size.x - 42, HORIZONTAL_ALIGNMENT_LEFT, 0)
 	txt(n, text_at + Vector2(0, 11), c.get("sub", ""), 7, Color("#654e5c"), card.size.x - 42, HORIZONTAL_ALIGNMENT_LEFT, 0)

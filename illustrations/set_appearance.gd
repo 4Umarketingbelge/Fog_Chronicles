@@ -23,8 +23,41 @@ const POSES := {
 	"battle": [Vector2(139, 40), Vector2(122, 111), Vector2(58, 117), Vector2(187, 141), 145, 161, 206, 47],
 }
 
+# Цветовые зоны исходного боевого рисунка в координатах спрайта 256 × 256.
+# Ремень сумки, кожа и волосы остаются с цветом художника.
+enum BattleRegion { ORIGINAL, CLOTH, TRIM, SCARF, BELT, LEGS, BOOTS }
+
+var battle_cloth := PackedVector2Array([
+	Vector2(85, 94), Vector2(114, 75), Vector2(150, 65), Vector2(164, 67),
+	Vector2(181, 94), Vector2(194, 110), Vector2(174, 123), Vector2(169, 123),
+	Vector2(181, 160), Vector2(171, 168), Vector2(97, 174), Vector2(88, 161),
+	Vector2(92, 123), Vector2(86, 116)])
+var battle_scarf := PackedVector2Array([
+	Vector2(48, 96), Vector2(82, 81), Vector2(109, 77), Vector2(112, 62),
+	Vector2(128, 55), Vector2(158, 53), Vector2(167, 61), Vector2(171, 73),
+	Vector2(159, 67), Vector2(145, 70), Vector2(126, 80), Vector2(119, 80),
+	Vector2(108, 91), Vector2(88, 105), Vector2(76, 115), Vector2(69, 137),
+	Vector2(50, 121), Vector2(47, 105)])
+var battle_bag := PackedVector2Array([
+	Vector2(94, 117), Vector2(115, 116), Vector2(123, 119), Vector2(130, 103),
+	Vector2(146, 69), Vector2(160, 65), Vector2(151, 81), Vector2(139, 112),
+	Vector2(131, 135), Vector2(126, 153), Vector2(119, 159), Vector2(91, 156),
+	Vector2(84, 150), Vector2(89, 134)])
+var battle_belt := PackedVector2Array([
+	Vector2(96, 114), Vector2(129, 108), Vector2(154, 108), Vector2(156, 115),
+	Vector2(134, 116), Vector2(99, 123)])
+var battle_boots := PackedVector2Array([
+	Vector2(74, 209), Vector2(90, 201), Vector2(103, 200), Vector2(114, 204),
+	Vector2(156, 207), Vector2(167, 201), Vector2(182, 199), Vector2(203, 205),
+	Vector2(209, 250), Vector2(74, 250)])
+
 var last_keys := {}
 var last_textures := {}
+var battle_source: Texture2D
+var battle_image: Image
+var battle_mask := PackedByteArray()
+var battle_colors := []
+var battle_sprite: Texture2D
 
 
 func worn_sets(equipment: Dictionary) -> Dictionary:
@@ -35,6 +68,66 @@ func worn_sets(equipment: Dictionary) -> Dictionary:
 		if STYLES.has(id):
 			parts[slot] = id
 	return parts
+
+
+func battle_texture(base: Texture2D, parts: Dictionary, armor: Color) -> Texture2D:
+	var cloth: Color = Color(STYLES[parts["chest"]][0]) if parts.has("chest") else armor
+	var colors := [Color.TRANSPARENT, cloth, battle_color(parts, "chest", 1),
+		battle_color(parts, "neck", 1), battle_color(parts, "belt", 0),
+		battle_color(parts, "legs", 0), battle_color(parts, "feet", 0)]
+	if colors.slice(1).all(func(color): return color.a == 0.0):
+		return base
+	if battle_source != base:
+		battle_source = base
+		battle_image = base.get_image()
+		battle_mask.resize(battle_image.get_width() * battle_image.get_height())
+		var i := 0
+		for y in battle_image.get_height():
+			for x in battle_image.get_width():
+				battle_mask[i] = battle_region(Vector2(x, y), battle_image.get_pixel(x, y))
+				i += 1
+		battle_colors.clear()
+	if colors == battle_colors:
+		return battle_sprite
+	var dyed := battle_image.duplicate() as Image
+	var i := 0
+	for y in dyed.get_height():
+		for x in dyed.get_width():
+			var region := battle_mask[i]
+			var dye: Color = colors[region]
+			if region != BattleRegion.ORIGINAL and dye.a > 0.0:
+				var pixel := battle_image.get_pixel(x, y)
+				var shade := pixel.get_luminance()
+				var value := clampf(shade * 0.95 + (dye.v - 0.35) * 0.40, 0.03, 1.0)
+				var saturation := dye.s * (0.72 if region in [BattleRegion.TRIM, BattleRegion.SCARF] else 0.96)
+				dyed.set_pixel(x, y, Color.from_hsv(dye.h, saturation, value, pixel.a).lerp(pixel, 0.08))
+			i += 1
+	battle_sprite = ImageTexture.create_from_image(dyed)
+	battle_sprite.set_meta("ground_gap", base.get_meta("ground_gap", 0.0))
+	battle_colors = colors
+	return battle_sprite
+
+
+func battle_color(parts: Dictionary, slot: String, channel: int) -> Color:
+	return Color(STYLES[parts[slot]][channel]) if parts.has(slot) else Color.TRANSPARENT
+
+
+func battle_region(at: Vector2, pixel: Color) -> int:
+	if pixel.a == 0.0 or Geometry2D.is_point_in_polygon(at, battle_bag):
+		return BattleRegion.ORIGINAL
+	if at.y >= 197 and Geometry2D.is_point_in_polygon(at, battle_boots):
+		return BattleRegion.BOOTS
+	if at.y >= 162 and (at.y >= 173 or pixel.b > pixel.r * 0.90):
+		return BattleRegion.LEGS
+	if Geometry2D.is_point_in_polygon(at, battle_scarf) or (
+			at.y >= 70 and at.y <= 115 and at.x <= 121 and pixel.r > pixel.b * 1.05
+			and pixel.get_luminance() > 0.45 and pixel.s < 0.46):
+		return BattleRegion.SCARF
+	if Geometry2D.is_point_in_polygon(at, battle_belt):
+		return BattleRegion.BELT
+	if Geometry2D.is_point_in_polygon(at, battle_cloth):
+		return BattleRegion.TRIM if pixel.get_luminance() > 0.62 and pixel.s < 0.46 else BattleRegion.CLOTH
+	return BattleRegion.ORIGINAL
 
 
 func texture(base: Texture2D, direction: String, parts: Dictionary) -> Texture2D:

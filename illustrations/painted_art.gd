@@ -184,6 +184,10 @@ func prop(name: String) -> Texture2D:
 	return sprite("prop:" + name, "props", PROPS[name], 4, 2)
 
 
+func achievement(kind: int) -> Texture2D:
+	return sprite("achievement:%d" % kind, "achievements", kind, 4, 2, Color.WHITE, 96)
+
+
 func garden_prop(name: String) -> Texture2D:
 	return sprite("garden:" + name, "garden_props", GARDEN_PROPS[name], 4, 2)
 

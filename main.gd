@@ -22,7 +22,11 @@ const INK := Color("#2a2438")
 const PAPER := Color("#fbf6e9")
 const SAVE_PATH := "user://save.json"
 const HERO_COL := {"skin": Color("#f4c8a0"), "hair": Color("#4a3a8a"), "shirt": Color("#d84a3a"), "pants": Color("#3a3a58")}
-const TABS := ["Герой", "Сумки", "Магия", "Питомцы", "Журнал", "Бестиарий", "Награды", "Меню", "Крафт"]
+const CRAFT_TAB := 7
+const SETTINGS_TAB := 8
+const SETTINGS_ROWS := 8
+const SETTINGS_ROW_HEIGHT := 13
+const TABS := ["Герой", "Сумки", "Магия", "Питомцы", "Журнал", "Бестиарий", "Награды", "Крафт", "Меню"]
 const BMAIN := ["Атака", "Магия", "Вещи", "Защита", "Бежать", "Ярость"]
 const ROOMS := [Rect2i(2, 42, 20, 12), Rect2i(24, 42, 20, 12), Rect2i(46, 42, 20, 12)]
 const CAVE := Rect2i(66, 40, 30, 16)
@@ -74,7 +78,9 @@ var moving := false
 var jumping := false
 var prog := 0.0
 var target := Vector2i()
-var stepflip := false
+var walk_distance := 0.0
+var walk_blend := 0.0
+var preferred_direction := ""
 var steps_since := 0
 var cam := Vector2.ZERO
 var zone := ""
@@ -117,6 +123,7 @@ var cine_force := false
 var pre_enemy := {}
 var b_out := ""
 var last_craft := "potion"
+var last_spell := "spark"
 var last_kill := "slime"
 var ach_idx := {}
 var ach_t := 0.0
@@ -259,7 +266,7 @@ const PEDDLERS := {
 		"col": {"hair": Color("#2a1a2a"), "shirt": Color("#9a3a8a"), "pants": Color("#3a2a5a"), "style": "long"}},
 }
 const PED_POOL := ["megapotion", "hiether", "silkbag", "rscroll", "repairkit", "firearrow", "crystal", "goldfish", "core_stone", "core_fire", "core_water", "core_storm", "core_nature", "core_dark", "heart", "dawn", "homestone", "hipotion", "treat"]
-const TAB_ICONS := ["helm", "satchel", "core", "treat", "rscroll", "feather", "starshard", "lantern", "repairkit"]
+const TAB_ICONS := ["helm", "satchel", "core", "treat", "rscroll", "feather", "starshard", "repairkit", "lantern"]
 var intro_t := 0.0
 var trans_t := 0.0
 var round_n := 0
@@ -1119,7 +1126,11 @@ func key_dir(k: int) -> String:
 func held_dir() -> String:
 	if auto:
 		return auto_dir
-	for d in ["up", "down", "left", "right"]:
+	var directions := ["up", "down", "left", "right"]
+	if preferred_direction != "":
+		directions.erase(preferred_direction)
+		directions.push_front(preferred_direction)
+	for d in directions:
 		for k in DIRKEYS[d]:
 			if Input.is_physical_key_pressed(k):
 				click_path.clear()
@@ -1157,6 +1168,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 	var k: int = ev.physical_keycode
 	last_key = k
 	var dir := key_dir(k)
+	if not ev.echo and dir != "" and state == WORLD and not menu_open:
+		preferred_direction = dir
 	if state == TITLE and naming:
 		name_key(ev, k)
 		return
@@ -1170,8 +1183,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 		save_settings()
 		return
 	if k == KEY_M:
-		music.master = 0.0 if music.master > 0.0 else 0.8
-		show_toast("Музыка: " + ("выкл" if music.master == 0.0 else "вкл"))
+		music.toggle_music()
+		show_toast("Музыка: " + ("выкл" if music.music_volume == 0.0 else "вкл"))
 		save_settings()
 		return
 	match state:
@@ -1398,6 +1411,7 @@ func _process(delta: float) -> void:
 				grow_t = t + 240.0
 			if not dlg_active and choice.is_empty() and not menu_open and not shop_open and craft_open == "" and fishing.is_empty():
 				update_walk(delta)
+			walk_blend = move_toward(walk_blend, 1.0 if moving and not jumping else 0.0, delta * 11.0)
 			update_npcs(delta)
 			cam = cam.lerp(cam_target(), 1.0 - exp(-delta * 10.0))
 		TRANS:
@@ -1437,11 +1451,18 @@ func player_px() -> Vector2:
 
 
 func update_walk(delta: float) -> void:
-	if moving:
-		var run := Input.is_physical_key_pressed(KEY_SHIFT) or auto
-		prog += delta * (150.0 if run else 75.0)
-		var dist := 32.0 if jumping else 16.0
-		if prog < dist:
+	var running := Input.is_physical_key_pressed(KEY_SHIFT)
+	var remaining := delta * (150.0 if auto else (108.0 if running else 68.0))
+	while remaining > 0.0:
+		if not moving and not begin_walk():
+			return
+		var distance := 32.0 if jumping else 16.0
+		var travel := minf(remaining, distance - prog)
+		prog += travel
+		remaining -= travel
+		if not jumping:
+			walk_distance = fposmod(walk_distance + travel, 24.0)
+		if prog < distance:
 			return
 		if jumping:
 			spawn(Vector2(target * 16) + Vector2(8, 15), 6, Color(0.85, 0.8, 0.6, 0.8), 25.0, 0.35, 20.0)
@@ -1450,35 +1471,37 @@ func update_walk(delta: float) -> void:
 		prog = 0.0
 		ptile = target
 		on_step()
-		if state != WORLD or dlg_active:
+		if state != WORLD or dlg_active or not choice.is_empty():
 			return
+
+
+func begin_walk() -> bool:
 	var d := held_dir()
 	if d == "":
-		return
+		return false
 	face = d
-	var nt: Vector2i = ptile + VEC[d]
-	if nt == PLOT_GATE and tile_at(nt) == "m":
+	var next: Vector2i = ptile + VEC[d]
+	if next == PLOT_GATE and tile_at(next) == "m":
 		say("Калитка во двор над домом заперта. Двор с грядками дают мастерам — поговори со Старейшиной о пути мастера.")
-		return
-	if warps.has(nt):
-		if nt == TOWER_DOOR and not flags.has("mayor"):
+		return false
+	if warps.has(next):
+		if next == TOWER_DOOR and not flags.has("mayor"):
 			say("Ворота замка заперты. Ключ, говорят, хранится у старосты Гольшан.")
-			return
-		do_warp(warps[nt])
-		return
-	if tile_at(nt) == "L":
-		if d == "down" and passable(nt + VEC["down"]):
-			target = nt + VEC["down"]
-			jumping = true
-			moving = true
-			prog = 0.0
-			music.play_sfx("jump")
-		return
-	if passable(nt):
-		target = nt
-		moving = true
-		prog = 0.0
-		stepflip = not stepflip
+			return false
+		do_warp(warps[next])
+		return false
+	if tile_at(next) == "L":
+		if d != "down" or not passable(next + VEC["down"]):
+			return false
+		next += VEC["down"]
+		jumping = true
+		music.play_sfx("jump")
+	elif not passable(next):
+		return false
+	target = next
+	prog = 0.0
+	moving = true
+	return true
 
 
 func on_step() -> void:
@@ -1505,6 +1528,9 @@ func do_warp(w: Array) -> void:
 	ptile = w[0]
 	face = w[1]
 	moving = false
+	jumping = false
+	prog = 0.0
+	walk_blend = 0.0
 	fade_t = t
 	steps_since = 0
 	cam = cam_target()
@@ -1647,7 +1673,7 @@ func interact() -> void:
 
 func open_bench() -> void:
 	menu_open = true
-	menu_tab = 8
+	menu_tab = CRAFT_TAB
 	menu_sel = 0
 	wb_book = false
 	show_toast("Верстак: +15% к шансу крафта")
@@ -2651,9 +2677,9 @@ func menu_list() -> Array:
 			return D.SPECIES.keys()
 		6:
 			return range(ACH.size())
-		7:
+		SETTINGS_TAB:
 			return sys_items()
-		8:
+		CRAFT_TAB:
 			return wb_list()
 	return []
 
@@ -2670,7 +2696,7 @@ func menu_input(dir: String, ok: bool, back: bool) -> void:
 		return
 	var lk := last_key
 	var tabk := {KEY_Q: -1, KEY_PAGEUP: -1, KEY_E: 1, KEY_TAB: 1, KEY_PAGEDOWN: 1}
-	if menu_tab == 7 and (dir == "left" or dir == "right") and not tabk.has(lk):
+	if menu_tab == SETTINGS_TAB and (dir == "left" or dir == "right") and not tabk.has(lk):
 		var lst7 := sys_items()
 		sys_action(String(lst7[mini(menu_sel, lst7.size() - 1)]), dir)
 		return
@@ -2732,9 +2758,9 @@ func menu_input(dir: String, ok: bool, back: bool) -> void:
 			3:
 				pet_i = -1 if pet_i == id else int(id)
 				music.play_sfx("select")
-			7:
+			SETTINGS_TAB:
 				sys_action(String(id), "")
-			8:
+			CRAFT_TAB:
 				craft_pick(id)
 
 
@@ -2975,6 +3001,7 @@ func make_enemy(sp_id: String, lv: int, boss: bool) -> Dictionary:
 
 
 func enter_battle(sp_id: String, lv: int, boss: bool) -> void:
+	rage = 0.0
 	enemy = pre_enemy if (not pre_enemy.is_empty() and pre_enemy["sp"] == sp_id) else make_enemy(sp_id, lv, boss)
 	pre_enemy = {}
 	b_out = ""
@@ -3156,8 +3183,8 @@ func is_weak(el: String, phys: bool) -> bool:
 	return (phys and enemy["soft"]) or (el in enemy["weak"])
 
 
-func hit_steps(dmg: int, cr: bool, el: String, phys: bool, extra := 0) -> Array:
-	var out: Array = [func(): return hit_enemy(int(dmg * (1.8 if enemy["broken"] > 0 else 1.0)), cr, el)]
+func hit_steps(dmg: int, cr: bool, el: String, phys: bool, extra := 0, legacy_impact := true) -> Array:
+	var out: Array = [func(): return hit_enemy(int(dmg * (1.8 if enemy["broken"] > 0 else 1.0)), cr, el, legacy_impact)]
 	var weak := is_weak(el, phys)
 	if weak or extra > 0:
 		out.append(func(): return shield_hit(el, phys, (1 if weak else 0) + extra))
@@ -3178,10 +3205,8 @@ func shield_hit(el: String, phys: bool, n: int) -> Array:
 		return []
 	enemy["broken"] = 2
 	rage = minf(100.0, rage + 15.0)
-	flash_t = t
-	vfx("steel-metal-spark", ENEMY_C, {"sc": 1.2})
+	magic_animation.play("ward", ENEMY_C, ENEMY_C, t, 0.64, 0.78)
 	music.play_sfx("crit")
-	spawn(Vector2(232, 72), 30, Color("#ffe080"), 110.0, 0.7, 0.0, 2.0, false)
 	return ["ПРОБИТИЕ! %s теряет защиту и получает двойной урон!" % enemy["name"]]
 
 
@@ -3232,22 +3257,21 @@ func limit_hit(el: String) -> Array:
 		return []
 	var m := D.mult(el, enemy["el"]) if el != "none" else 1.0
 	var dmg := maxi(1, int(round((atk() * 1.1 + matk() * 0.6) * randf_range(0.9, 1.1) * m - edef() * 0.4)))
-	return hit_steps(dmg, false, el, true)
+	return hit_steps(dmg, false, el, true, 0, false)
 
 
 func limit_fx() -> float:
-	flash_t = t
-	shockwave(ENEMY_C, 0.022, 0.6, 0.7)
-	bshake(4.0)
-	ca_t = t
-	vfx("dragon-burst", ENEMY_C, {"sc": 1.2})
-	vfx("normal-shock-ring", Vector2(232, 104), {"sc": 1.3})
-	for i in 30:
-		var a := randf() * TAU
-		particles.append({"p": Vector2(232, 72) + Vector2.from_angle(a) * 50.0, "v": -Vector2.from_angle(a) * 90.0,
-			"life": 0.5, "max": 0.5, "c": [Color("#f0a040"), Color("#ffffff"), Color("#c0a0ff")].pick_random(), "g": 0.0, "s": 2.0, "w": false})
+	var length := 1.0
+	magic_animation.play("rage", HERO_CAST, ENEMY_C, t, length)
+	lunge_t = t + 0.20
+	music.play_sfx("rage")
+	return length * 0.72
+
+
+func combo_fx(style: String) -> float:
+	magic_animation.play(style, ENEMY_C, ENEMY_C, t, 0.58, 0.95)
 	music.play_sfx("magic")
-	return 0.5
+	return 0.42
 
 
 func act_attack() -> Array:
@@ -3268,7 +3292,7 @@ func act_attack() -> Array:
 				el = "fire"
 			out = ["Герой стреляет%s! (стрел осталось: %d)" % [" огненной стрелой" if ammo == "firearrow" else "", inv.get("arrow", 0) + inv.get("firearrow", 0)]]
 	if not combo.is_empty():
-		out = ["СВЯЗКА: %s!" % combo["name"], func(): return limit_fx()]
+		out = ["СВЯЗКА: %s!" % combo["name"], func(): return combo_fx("light")]
 	elif randf() < 0.05 + enemy["agi"] * 0.008:
 		out.append_array([func(): return miss_fx(true), "%s уклоняется!" % enemy["name"]])
 		return out
@@ -3305,9 +3329,12 @@ func act_spell(id: String) -> Array:
 	var s: Dictionary = D.SPELLS[id]
 	var combo := combo_for(id)
 	last_act = id
+	last_spell = id
 	mp -= s["mp"]
 	stats["spells"] += 1
 	var el: String = s["el"]
+	var style := spell_style(id, el)
+	var scale := clampf(0.86 + float(s.get("pow", 0)) / 120.0, 0.86, 1.38)
 	var out: Array = ["Герой колдует: %s!" % s["name"]]
 	match s["kind"]:
 		"dmg":
@@ -3317,16 +3344,16 @@ func act_spell(id: String) -> Array:
 			var dmg := maxi(1, int(round((s["pow"] + matk() * 1.1) * randf_range(0.9, 1.1) * m * cm * resonance(el) - edef() * dfac)))
 			if not combo.is_empty():
 				out.append("СВЯЗКА: %s!" % combo["name"])
-				out.append(func(): return limit_fx())
+				out.append(func(): return combo_fx(style))
 				if combo.get("pierce", false):
 					out.append(func(): return strip_shell())
 			var n: int = int(s.get("hits", 1))
-			out.append(func(): return spell_fx(el, true))
+			out.append(func(): return spell_fx(style, true, scale))
 			for hi in n:
 				var part := maxi(1, dmg / n)
 				if hi > 0:
-					out.append(func(): return spell_fx_small(el))
-				out += hit_steps(part, false, el, false, combo.get("shield", 0 if combo.is_empty() else 1) if hi == 0 else 0)
+					out.append(func(): return spell_fx_small(style, scale))
+				out += hit_steps(part, false, el, false, combo.get("shield", 0 if combo.is_empty() else 1) if hi == 0 else 0, false)
 			if s.has("drain"):
 				var dr := int(dmg * float(s["drain"]))
 				out.append(func(): return heal_fx(dr, 0))
@@ -3346,7 +3373,7 @@ func act_spell(id: String) -> Array:
 				out.append(func(): return enemy_status("stun", 1, "%s оглуш%s!" % [enemy["name"], ge("ён", "ена")], sc))
 			out.append(check_enemy)
 		"hex":
-			out.append(func(): return buff_fx("stat-down", true, 0.9))
+			out.append(func(): return spell_fx(style, true, 0.95, "hex"))
 			out.append(func(): return strip_shell())
 			out.append(func(): return enemy_status("hex", 3, "Порча! Защита врага ×0.5 на 3 хода.", 1.0))
 		"charm":
@@ -3385,9 +3412,13 @@ func set_might(pw: int, turns: int, sh: bool) -> float:
 	return 0.0
 
 
-func spell_fx_small(el: String) -> float:
+func spell_style(id: String, element: String) -> String:
+	return "frost" if id in ["water_1", "water_7", "water_8", "water_10", "water_12", "water_13"] else element
+
+
+func spell_fx_small(el: String, size := 1.0) -> float:
 	var point := ENEMY_C + Vector2(10.0 * sin(t * 11.0), -6.0)
-	magic_animation.play(el, point, point, t, 0.37, 0.55)
+	magic_animation.play(el, point, point, t, 0.53, size * 0.75)
 	music.play_sfx("magic")
 	return 0.25
 
@@ -3437,9 +3468,7 @@ func hero_status(k: String, v: int, msg: String, chance: float) -> Array:
 	if battle_over or hp <= 0 or randf() > chance or (k == "sleep" and hst.has("sleep")):
 		return []
 	hst[k] = v
-	var hid: String = {"poison": "status-poison", "sleep": "status-sleep", "stun": "status-paralysis", "burn": "status-burn", "freeze": "status-freeze", "blind": "status-confusion"}.get(k, "")
-	if hid != "":
-		vfx(hid, Vector2(90, 132), {"d": 1.0})
+	status_animation(k, Vector2(90, 120))
 	return [msg]
 
 
@@ -3447,9 +3476,15 @@ func enemy_status(k: String, v: int, msg: String, chance: float) -> Array:
 	if enemy["hp"] <= 0 or randf() > chance:
 		return []
 	enemy["st"][k] = v
-	var eid: String = {"poison": "status-poison", "stun": "status-paralysis", "burn": "status-burn", "sleep": "status-sleep", "freeze": "status-freeze"}.get(k, "stat-down")
-	vfx(eid, Vector2(232, 104), {"d": 1.0, "sc": 1.3})
+	status_animation(k, ENEMY_C)
 	return [msg]
+
+
+func status_animation(status: String, at: Vector2) -> void:
+	var style: String = {"poison": "nature", "sleep": "sleep", "stun": "light", "burn": "fire",
+		"freeze": "frost", "blind": "dark", "slow": "frost", "hex": "dark"}.get(status, "")
+	if style != "":
+		magic_animation.play(style, at, at, t, 0.65, 0.54, "hex" if status == "hex" else "")
 
 
 func hstat(k: String, v: int, msg: String, chance := 1.0) -> Callable:
@@ -3499,7 +3534,7 @@ func strike(mult: float, el := "none", pierce := false) -> Array:
 	var out: Array = []
 	if el != "none":
 		out.append(func(): return spell_fx(el, false))
-	out.append(func(): return hit_hero(dmg, cr))
+	out.append(func(): return hit_hero(dmg, cr, el == "none"))
 	if cr:
 		out.append("Сокрушительный удар!")
 	out.append(check_hero)
@@ -3807,6 +3842,7 @@ func check_hero() -> Array:
 
 
 func leave_battle() -> void:
+	rage = 0.0
 	if b_out != "" and cine_bat < 2 and cine_ok() and not enemy.is_empty():
 		var kind: String = {"win": "b_win", "flee": "b_flee", "lose": "b_lose", "tame": "b_tame"}[b_out]
 		var big: bool = enemy["boss"] or enemy["mini"]
@@ -3822,6 +3858,7 @@ func leave_battle() -> void:
 
 
 func leave_battle_now() -> void:
+	rage = 0.0
 	state = WORLD
 	bmenu = ""
 	hst.erase("sleep")
@@ -3879,15 +3916,16 @@ func popup(s: String, pos: Vector2, col: Color, big := false) -> void:
 	popups.append({"s": s, "p": pos + Vector2(randf_range(-6, 6), 0), "t": t, "c": col, "big": big, "vx": randf_range(-14, 14)})
 
 
-func hit_enemy(dmg: int, cr: bool, el: String) -> float:
+func hit_enemy(dmg: int, cr: bool, el: String, legacy_impact := true) -> float:
 	enemy["hp"] = maxi(0, enemy["hp"] - dmg)
 	blink_t = t
 	if cr:
 		stats["crits"] = stats.get("crits", 0) + 1
 		rage = minf(100.0, rage + 4.0)
 	var col := Color(D.ELEM[el][2]) if el != "none" else Color("#fff2c0")
-	vfx("crit-hit" if cr else "hit-spark", ENEMY_C + Vector2(randf_range(-8, 8), randf_range(-6, 6)), {"sc": 1.0 if cr else 1.3})
-	spawn(Vector2(232, 72), 14 if cr else 8, col, 70.0, 0.5, 40.0, 1.5, false)
+	if legacy_impact:
+		vfx("crit-hit" if cr else "hit-spark", ENEMY_C + Vector2(randf_range(-8, 8), randf_range(-6, 6)), {"sc": 1.0 if cr else 1.3})
+		spawn(Vector2(232, 72), 14 if cr else 8, col, 70.0, 0.5, 40.0, 1.5, false)
 	popup(str(dmg), Vector2(232, 46), Color("#ffe14a") if cr else Color.WHITE, cr)
 	if cr:
 		shockwave(ENEMY_C, 0.014, 0.4)
@@ -3903,7 +3941,7 @@ func hit_enemy(dmg: int, cr: bool, el: String) -> float:
 	return 0.45
 
 
-func hit_hero(dmg: int, cr: bool) -> float:
+func hit_hero(dmg: int, cr: bool, legacy_impact := true) -> float:
 	elunge_t = t
 	hp = maxi(0, hp - dmg)
 	took_dmg = true
@@ -3914,8 +3952,9 @@ func hit_hero(dmg: int, cr: bool) -> float:
 		ca_t = t
 		if cr:
 			hitstop(80)
-	vfx("crit-hit" if cr else "hit-spark", HERO_HIT + Vector2(randf_range(-6, 6), randf_range(-4, 4)), {"sc": 1.0 if cr else 1.3})
-	spawn(Vector2(80, 110), 8, Color("#ff6a5a"), 60.0, 0.5, 40.0, 1.5, false)
+	if legacy_impact:
+		vfx("crit-hit" if cr else "hit-spark", HERO_HIT + Vector2(randf_range(-6, 6), randf_range(-4, 4)), {"sc": 1.0 if cr else 1.3})
+		spawn(Vector2(80, 110), 8, Color("#ff6a5a"), 60.0, 0.5, 40.0, 1.5, false)
 	popup(str(dmg), Vector2(150, 92), Color("#ff8a7a"))
 	try_bark(0.12)
 	music.play_sfx("crit" if cr else "hit")
@@ -3926,30 +3965,28 @@ func heal_fx(h: int, m: int) -> float:
 	hp = mini(max_hp(), hp + h)
 	mp = mini(max_mp(), mp + m)
 	var col := Color("#9af07a") if h > 0 else Color("#7ab8ff")
-	for i in 16:
-		particles.append({"p": Vector2(60 + randf_range(0, 50), 140), "v": Vector2(0, -randf_range(25, 50)),
-			"life": 0.9, "max": 0.9, "c": col, "g": 0.0, "s": 1.5, "w": false})
 	var center := Vector2(88, 119)
-	magic_animation.play("heal" if h > 0 else "ward", center, center, t, 0.9, 0.9)
+	magic_animation.play("heal" if h > 0 else "mana", center, center, t, 0.9, 0.9)
 	popup("+%d" % (h if h > 0 else m), Vector2(150, 92), col)
 	music.play_sfx("heal")
 	return 0.5
 
 
-func spell_fx(el: String, at_enemy: bool) -> float:
+func spell_fx(el: String, at_enemy: bool, size := 1.0, form := "") -> float:
 	var source := HERO_CAST if at_enemy else ENEMY_C
 	var target := ENEMY_C if at_enemy else HERO_HIT
-	var length: float = {"fire": 0.62, "water": 0.70, "nature": 0.62, "storm": 0.60, "stone": 0.66, "dark": 0.64}.get(el, 0.60)
+	var length: float = {"fire": 0.91, "water": 0.88, "frost": 0.92, "nature": 0.96, "storm": 0.81,
+		"stone": 0.97, "dark": 0.97, "light": 0.91}.get(el, 0.88)
 	if at_enemy:
 		cast_t = t
-	magic_animation.play(el, source, target, t, length)
+	magic_animation.play(el, source, target, t, length, size, form)
 	music.play_sfx("magic")
-	return length
+	return length * 0.80
 
 
 func buff_fx(id: String, on_enemy: bool, d := 0.9) -> float:
 	var c0 := Vector2(232, 104) if on_enemy else Vector2(90, 138)
-	var style: String = {"stat-down": "dark", "status-sleep": "dark", "fighting-power-aura": "light", "shield": "ward"}.get(id, "ward")
+	var style: String = {"stat-down": "dark", "status-sleep": "sleep", "fighting-power-aura": "might", "shield": "ward"}.get(id, "ward")
 	magic_animation.play(style, c0 - Vector2(0, 15), c0 - Vector2(0, 15), t, d)
 	music.play_sfx("magic")
 	return 0.5
@@ -4039,7 +4076,7 @@ func load_game() -> void:
 	for k in d.get("kills", {}):
 		kills[k] = int(d["kills"][k])
 	known = d.get("known", {})
-	rage = float(d.get("rage", 0.0))
+	rage = 0.0
 	pets = d.get("pets", [])
 	pet_i = int(d.get("pet_i", -1))
 	ach = d.get("ach", {})
@@ -4172,9 +4209,11 @@ func draw_achievement_toast() -> void:
 	var y := 67.0 + (1.0 - lift) * 5.0
 	var frame := Rect2(93, y, 134, 27)
 	box(frame)
-	cine_lib.medal(self, Vector2(108, y + 13.5), 7.5, cine_lib.GILT)
-	txt(Vector2(120, y + 10), "Достижение  ·  +20 монет", 6, Color("#765038"))
-	txt(Vector2(120, y + 21), toast_achievement, 8, INK, HORIZONTAL_ALIGNMENT_LEFT, 101)
+	var a: Dictionary = ACH[ach_idx[toast_achievement]]
+	var theme := achievement_theme(a)
+	draw_texture_rect(painted.achievement(theme), Rect2(98, y + 3, 21, 21), false)
+	txt(Vector2(121, y + 10), "Достижение  ·  +20 монет", 6, Color("#765038"))
+	txt(Vector2(121, y + 21), a["name"], 8, INK, HORIZONTAL_ALIGNMENT_LEFT, 100)
 
 
 func draw_dialog() -> void:
@@ -4205,7 +4244,7 @@ func time_tint() -> Color:
 
 
 func draw_world() -> void:
-	var c0 := cam.round()
+	var c0 := cam
 	var x0 := floori(c0.x / 16.0)
 	var y0 := floori(c0.y / 16.0)
 	var wf := str(int(t * 4) % 4)
@@ -4406,44 +4445,58 @@ func draw_painted_house(house: Dictionary, camera: Vector2) -> void:
 	draw_texture_rect(sprite, ground_frame(sprite, feet, Vector2(width, width + 5)), false)
 
 
-func draw_walking(sprite: Texture2D, feet: Vector2, flip: bool, step: float, hop: float, tint: Color, hero_view := "") -> void:
+func draw_walking(sprite: Texture2D, feet: Vector2, flip: bool, phase: float, hop: float,
+		tint: Color, hero_view := "", stride := 0.0) -> void:
+	var sway := sin(phase) * stride
 	contact_shadow(feet, Vector2(4.8, 1.35) * lerpf(1.0, 0.65, minf(1.0, absf(hop) / 8.0)))
-	var lean := step * 0.055
-	var stretch := 1.0 + absf(step) * 0.018 + sin(t * 2.6) * 0.012
-	var position := feet + Vector2(0, hop)
-	var pose := Transform2D(lean, Vector2(-1.0 if flip else 1.0, stretch), 0.0, position)
+	var stretch := 1.0 + sin(t * 2.6) * 0.008 - absf(sway) * 0.018
+	var pose := Transform2D(sway * 0.035, Vector2(-1.0 if flip else 1.0, stretch), 0.0, feet + Vector2(0, hop))
 	var body := ground_frame(sprite, Vector2.ZERO, Vector2(22, 22))
 	if hero_view != "":
 		draw_held_weapon(hero_view, body, pose)
 	draw_set_transform_matrix(pose)
-	if hero_view not in ["down", "up"] or is_zero_approx(step):
+	if hero_view == "" or stride < 0.01 or hop != 0.0:
 		draw_texture_rect(sprite, body, false, tint)
 	else:
-		var texture_width := sprite.get_width()
-		var seam := texture_width * 0.77
-		var upper := Rect2(0, 0, texture_width, seam)
-		draw_texture_rect_region(sprite, Rect2(body.position, Vector2(22, 16.94)), upper, tint)
-		for foot in 2:
-			var lift := 1.2 * maxf(0.0, step * (-1.0 if foot == 0 else 1.0))
-			var leg := Rect2(foot * texture_width / 2.0, seam, texture_width / 2.0, texture_width - seam)
-			draw_texture_rect_region(sprite, Rect2(body.position + Vector2(foot * 11, 16.94), Vector2(11, 5.06 - lift)), leg, tint)
+		var seam := 0.77
+		var tex_size := sprite.get_size()
+		var upper := Rect2(body.position, Vector2(body.size.x, body.size.y * seam))
+		draw_texture_rect_region(sprite, upper, Rect2(Vector2.ZERO, Vector2(tex_size.x, tex_size.y * seam)), tint)
+		var side := hero_view in ["left", "right"]
+		for leg in 2:
+			var angle := phase + leg * PI
+			var offset := Vector2(cos(angle) * (1.7 if side else 0.30),
+				-maxf(0.0, sin(angle)) * (0.95 if side else 1.35)) * stride
+			var x0 := leg * 0.5
+			var x1 := x0 + 0.5
+			var top_left := body.position + Vector2(x0, seam) * body.size
+			var top_right := body.position + Vector2(x1, seam) * body.size
+			var sole := Vector2(0, body.size.y * (1.0 - seam)) + offset
+			var points := PackedVector2Array([top_left, top_right, top_right + sole, top_left + sole])
+			var uv := PackedVector2Array([Vector2(x0, seam), Vector2(x1, seam), Vector2(x1, 1), Vector2(x0, 1)])
+			draw_polygon(points, PackedColorArray([tint]), uv, sprite)
 	draw_set_transform(Vector2.ZERO)
 
 
 func equipped_hero(view: String, parts: Dictionary) -> Texture2D:
-	var base := painted.fighter() if view == "battle" else painted.hero(view)
-	return wardrobe.texture(base, view, parts)
+	if view == "battle":
+		var armor: Dictionary = equip.get("chest", {})
+		var dye := Color.TRANSPARENT
+		if not parts.has("chest") and not armor.is_empty() and armor.get("src", "") != "jacket":
+			dye = Color(hero_look()["shirt"])
+		return wardrobe.battle_texture(painted.fighter(), parts, dye)
+	return wardrobe.texture(painted.hero(view), view, parts)
 
 
 func draw_player(c0: Vector2) -> void:
 	var feet := player_px() - c0 + Vector2(8, 15)
-	var step := sin(prog / (32.0 if jumping else 16.0) * TAU)
+	var phase := walk_distance / 24.0 * TAU
 	var hop := -sin(prog / 32.0 * PI) * 8.0 if jumping else 0.0
 	var ch := tile_at(ptile) if not moving else ""
 	var parts := wardrobe.worn_sets(equip)
 	var tint := Color.WHITE if parts.has("chest") else Color(hero_look()["shirt"]).lerp(Color.WHITE, 0.8)
-	draw_walking(equipped_hero(face, parts), feet, face == "left", step if moving else 0.0, hop,
-		tint, face)
+	var stride := walk_blend * (1.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 0.70)
+	draw_walking(equipped_hero(face, parts), feet, face == "left", phase, hop, tint, face, stride)
 	var grass: String = {",": "tall:#", ";": "ftall:#", "q": "ashtall:#", "v": "snowtall:#"}.get(ch, "")
 	if grass != "" and hop == 0.0:
 		var gt := tx(grass.replace("#", str(int(t * 2) % 2)))
@@ -4460,9 +4513,9 @@ func draw_npc(n: Dictionary, c0: Vector2) -> void:
 		contact_shadow(ground, Vector2(sz * 0.31, 1.8))
 		draw_texture_rect(bt, ground_frame(bt, ground + Vector2(0, hover), Vector2.ONE * sz), false)
 		return
-	var step := sin(float(n["prog"]) / 16.0 * TAU) if n["moving"] else 0.0
+	var phase := float(n["prog"]) / 16.0 * TAU
 	var palette := Color(n["col"].get("shirt", Color.WHITE)).lerp(Color.WHITE, 0.68)
-	draw_walking(painted.npc(n["id"]), pos + Vector2(8, 15), n["dir"] == "left", step, 0.0, palette)
+	draw_walking(painted.npc(n["id"]), pos + Vector2(8, 15), n["dir"] == "left", phase, 0.0, palette, "", 0.55 if n["moving"] else 0.0)
 	if n.has("route"):
 		var rare := ped_has_set(n)
 		otxt(pos + Vector2(4, -10 + sin(t * 4) * 1.2), "◆" if rare else "$", 9, Color("#e8f4ad") if rare else Color("#ffd040"))
@@ -4531,9 +4584,9 @@ func draw_menu() -> void:
 			draw_bestiary(lst, X)
 		6:
 			draw_ach(lst, X)
-		7:
+		SETTINGS_TAB:
 			draw_system(lst, X)
-		8:
+		CRAFT_TAB:
 			draw_wb(lst, X)
 
 
@@ -4818,8 +4871,7 @@ func draw_battle() -> void:
 	var body := ground_frame(fighter, Vector2.ZERO, Vector2(86, 86))
 	draw_held_weapon("battle", body, pose)
 	draw_set_transform_matrix(pose)
-	var tunic := Color.WHITE if parts.has("chest") else Color(hero_look()["shirt"]).lerp(Color.WHITE, 0.9)
-	draw_texture_rect(fighter, body, false, tunic)
+	draw_texture_rect(fighter, body, false)
 	draw_set_transform(bsh.round())
 	if t - flash_t < 0.25:
 		draw_rect(Rect2(0, 0, VW, VH), Color(1, 1, 1, 0.5 * (1.0 - (t - flash_t) / 0.25)))
@@ -4848,7 +4900,7 @@ func draw_battle() -> void:
 	var tx0 := 14.0 - ex
 	tx0 += tag(Vector2(tx0, 25), D.ELEM[enemy["el"]][0], Color(D.ELEM[enemy["el"]][2]))
 	for k in enemy["st"]:
-		tx0 += tag(Vector2(tx0, 25), {"poison": "ЯД", "stun": "ОГЛ", "shell": "ПАНЦ"}[k], Color("#d0c8e0"))
+		tx0 += tag(Vector2(tx0, 25), {"poison": "ЯД", "stun": "ОГЛ", "shell": "ПАНЦ", "hex": "ПОРЧА", "sleep": "СОН", "burn": "ОГОНЬ", "freeze": "ЛЁД"}.get(k, k), Color("#d0c8e0"))
 	if enemy["charging"]:
 		tx0 += tag(Vector2(tx0, 25), "ЗАМАХ", Color("#f0a060"))
 	if enemy["enraged"]:
@@ -4886,7 +4938,10 @@ func draw_battle() -> void:
 	txt(Vector2(264, 131), "%d/%d" % [mp, max_mp()], 8)
 	var hx2 := 174.0
 	for k in hst:
-		hx2 += tag(Vector2(hx2, 84), {"poison": "ЯД", "sleep": "СОН", "slow": "МЕДЛ", "shield": "ЩИТ"}[k], Color("#d0c8e0"))
+		var label: String = {"poison": "ЯД", "sleep": "СОН", "slow": "МЕДЛ", "shield": "ЩИТ",
+			"might": "СИЛА", "stun": "ОГЛ", "burn": "ОГОНЬ", "freeze": "ЛЁД", "blind": "СЛЕП"}.get(k, "")
+		if label != "":
+			hx2 += tag(Vector2(hx2, 84), label, Color("#d0c8e0"))
 	for pu in popups:
 		var age: float = t - pu["t"]
 		var c2: Color = pu["c"]
@@ -5598,7 +5653,7 @@ func shots() -> void:
 	state = WORLD
 	goto(Vector2i(17, 7))
 	menu_open = true
-	menu_tab = 7
+	menu_tab = SETTINGS_TAB
 	menu_sel = 2
 	await wait(0.3)
 	await snap("50_system_menu")
@@ -5646,7 +5701,7 @@ func shots() -> void:
 	inv["repairkit"] = 1
 	gear.append(make_gear("mail", 8, 2))
 	gear[-1]["dur"] = 12
-	menu_tab = 8
+	menu_tab = CRAFT_TAB
 	var wl := wb_list()
 	craft_a = {"i": "branch"}
 	craft_b = {"i": "plume"}
@@ -5700,7 +5755,7 @@ func shots() -> void:
 	known["rcp:leather_mat+ore"] = true
 	known["rcp:cap+herb"] = true
 	menu_open = true
-	menu_tab = 8
+	menu_tab = CRAFT_TAB
 	wb_book = true
 	menu_sel = 2
 	await wait(0.3)
@@ -6731,7 +6786,7 @@ func spell_burst(el: String) -> void:
 
 func hero_off() -> Vector2:
 	var o := Vector2.ZERO
-	if t - lunge_t < 0.3:
+	if t >= lunge_t and t - lunge_t < 0.3:
 		o += Vector2(22, -12) * sin(PI * (t - lunge_t) / 0.3)
 	if t - cast_t < 0.4:
 		o += Vector2(0, -6) * sin(PI * (t - cast_t) / 0.4)
@@ -7187,7 +7242,7 @@ func world_click(m: Vector2, wheel: String, right: bool) -> void:
 		return
 	if wheel != "" or right:
 		return
-	click_to(Vector2i(((m + cam.round()) / 16.0).floor()))
+	click_to(Vector2i(((m + cam) / 16.0).floor()))
 
 
 func menu_click(m: Vector2, wheel: String, right: bool) -> void:
@@ -7207,6 +7262,7 @@ func menu_click(m: Vector2, wheel: String, right: bool) -> void:
 		if (tl[1][i] as Rect2).has_point(m):
 			menu_tab = i
 			menu_sel = 0
+			sys_confirm = -1
 			music.play_sfx("cursor")
 			return
 	match menu_tab:
@@ -7246,17 +7302,22 @@ func menu_click(m: Vector2, wheel: String, right: bool) -> void:
 				menu_input("", false, true)
 				return
 			var lst := menu_list()
-			if menu_tab == 7:
-				for i in lst.size():
-					if Rect2(14, 28 + i * 9, 288, 9).has_point(m):
+			if menu_tab == SETTINGS_TAB:
+				var first := first_system_row(lst.size())
+				for i in range(first, mini(lst.size(), first + SETTINGS_ROWS)):
+					if system_row(i - first).has_point(m):
 						if menu_sel != i:
 							sys_confirm = -1
 						menu_sel = i
-						var sid7: String = lst[i]
-						if sid7 in ["vol", "time", "res", "scale"]:
-							sys_action(sid7, "left" if m.x < 230 else "right")
+						var id: String = lst[i]
+						if id in ["music_volume", "effects_volume", "time", "res", "scale", "bspeed", "cach", "cbat"]:
+							var value: String = sys_label(id)[1]
+							var right_edge := 286.0
+							var left_edge := right_edge - font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+							if m.x >= left_edge - 3.0:
+								sys_action(id, "left" if m.x < (left_edge + right_edge) * 0.5 else "right")
 						else:
-							sys_action(sid7, "")
+							sys_action(id, "")
 						return
 				return
 			var first := clampi(menu_sel - 6, 0, maxi(0, lst.size() - 8))
@@ -7611,43 +7672,99 @@ func check_ach() -> void:
 			ach_queue.append(a["id"])
 
 
+const ACH_THEMES := [
+	["Бой", "#ffba8d", "#512b37"], ["Магия", "#d9b8ff", "#393050"],
+	["Путешествия", "#9edacf", "#243e42"], ["Ремесло", "#f0c088", "#493445"],
+	["Хозяйство", "#d0de9c", "#38413c"], ["Деревни и задания", "#f8b6a8", "#492e42"],
+	["Бестиарий и питомцы", "#b9d1a7", "#303d3e"], ["Герой", "#e7d1a0", "#313746"],
+]
+
+
+func achievement_theme(a: Dictionary) -> int:
+	match String(a["k"]):
+		"kill", "boss", "flag":
+			return 0
+		"spells", "schools", "combo":
+			return 1
+		"zone", "zones", "bags":
+			return 2
+		"rcp", "set", "setown", "rar", "equip":
+			return 3
+		"homeup":
+			return 4
+		"rep", "repmax", "repmin", "sqc", "quest":
+			return 5
+		"seen", "bark", "barkall", "pets", "petlv":
+			return 6
+		"stat":
+			match String(a["a"]):
+				"wins", "arrows", "parry", "flawless", "deaths", "limit", "crits":
+					return 0
+				"spells", "potions":
+					return 1
+				"steps", "chests", "gathered":
+					return 2
+				"crafted", "crafted2", "craftfail", "rank", "goods_sold":
+					return 3
+				"harvested", "fish", "goldfish":
+					return 4
+				"orders_done", "beacons", "dawn", "two_paths", "choices", "donate", "bought", "sold":
+					return 5
+				"shiny":
+					return 6
+	return 7
+
+
 func draw_ach(lst: Array, X: float) -> void:
 	var gilt: Color = cine_lib.GILT
 	var first := clampi(menu_sel - 6, 0, maxi(0, lst.size() - 8))
 	for i in range(first, mini(lst.size(), first + 8)):
 		var row: Dictionary = ACH[lst[i]]
-		var done := ach.has(row["id"])
+		var earned := ach.has(row["id"])
+		var theme := achievement_theme(row)
 		var y := 28 + (i - first) * 13
 		chip.bg_color = Color("#dcd0bc") if i == menu_sel else Color("#ede0c9")
 		chip.draw(get_canvas_item(), Rect2(X - 4, y, 161, 12))
-		cine_lib.medal(self, Vector2(X + 3, y + 6), 4, gilt if done else Color("#9e9298"))
-		txt(Vector2(X + 11, y + 9), row["name"], 8, INK, HORIZONTAL_ALIGNMENT_LEFT, 143)
+		draw_texture_rect(painted.achievement(theme), Rect2(X - 2, y + 0.5, 11, 11), false,
+			Color.WHITE if earned else Color(0.73, 0.73, 0.73, 0.83))
+		txt(Vector2(X + 11, y + 9), row["name"], 8, INK, HORIZONTAL_ALIGNMENT_LEFT, 133)
+		if earned:
+			txt(Vector2(X + 145, y + 9), "✓", 7, Color("#4c6446"))
 	draw_line(Vector2(14, 138), Vector2(175, 138), Color("#bdab91"))
 	txt(Vector2(15, 151), "Получено %d из %d" % [ach.size(), lst.size()], 8, Color("#5d4d61"))
 	bar(Vector2(15, 156), 160, float(ach.size()) / maxi(1, lst.size()), gilt)
 
 	var a: Dictionary = ACH[lst[mini(menu_sel, lst.size() - 1)]]
 	var earned := ach.has(a["id"])
-	chip.bg_color = Color("#342b3b")
-	chip.draw(get_canvas_item(), Rect2(181, 28, 123, 134))
-	cine_lib.medal(self, Vector2(242.5, 47), 12, gilt if earned else Color("#a49ab3"))
-	var y := 70
-	for line in wrap_text(a["name"], 111, 9):
-		txt(Vector2(187, y), line, 9, PAPER, HORIZONTAL_ALIGNMENT_CENTER, 111)
-		y += 10
-	draw_line(Vector2(192, y - 4), Vector2(293, y - 4), Color("#665365"))
-	y += 8
-	for line in wrap_text(a["desc"], 110, 7).slice(0, 4):
-		txt(Vector2(187, y), line, 7, Color("#e0d1d6"), HORIZONTAL_ALIGNMENT_CENTER, 111)
-		y += 8
+	var theme := achievement_theme(a)
+	var accent := Color(ACH_THEMES[theme][1])
+	var card := Rect2(181, 28, 123, 134)
+	chip.bg_color = Color(ACH_THEMES[theme][2]).darkened(0.23)
+	chip.draw(get_canvas_item(), card)
+	cine_lib.frame_ticks(self, card.grow(-3), Color(accent, 0.77))
+	magic_animation.glow(self, Vector2(242.5, 51), 29, accent, 0.24 if earned else 0.11)
+	draw_texture_rect(painted.achievement(theme), Rect2(219.5, 30, 46, 46), false,
+		Color.WHITE if earned else Color(0.78, 0.78, 0.78, 0.89))
+	txt(Vector2(187, 80), ACH_THEMES[theme][0], 6, accent, HORIZONTAL_ALIGNMENT_CENTER, 111)
+	var y := 92
+	for line in wrap_text(a["name"], 112, 8).slice(0, 3):
+		txt(Vector2(187, y), line, 8, PAPER, HORIZONTAL_ALIGNMENT_CENTER, 111)
+		y += 9
+	var divider := y - 4
+	draw_line(Vector2(190, divider), Vector2(295, divider), Color(accent, 0.33))
+	y += 5
+	for line in wrap_text(a["desc"], 112, 7).slice(0, 4):
+		if y > 141:
+			break
+		txt(Vector2(187, y), line, 7, Color("#eee0dc"), HORIZONTAL_ALIGNMENT_CENTER, 111)
+		y += 7
 	if earned:
-		txt(Vector2(187, 142), "Получено  ·  +20 монет", 7, gilt, HORIZONTAL_ALIGNMENT_CENTER, 111)
-		txt(Vector2(187, 154), "Z — смотреть ролик", 7, PAPER, HORIZONTAL_ALIGNMENT_CENTER, 111)
+		txt(Vector2(187, 153), "✓ Получено  ·  Z — ролик", 7, accent, HORIZONTAL_ALIGNMENT_CENTER, 111)
 	else:
 		var target := maxi(1, int(a["n"]))
 		var value := clampi(ach_val(a["k"], a["a"]), 0, target)
-		txt(Vector2(187, 142), "%d / %d  ·  +20 монет" % [value, target], 7, PAPER, HORIZONTAL_ALIGNMENT_CENTER, 111)
-		bar(Vector2(193, 149), 99, float(value) / target, gilt)
+		txt(Vector2(187, 151), "%d / %d  ·  +20 монет" % [value, target], 7, PAPER, HORIZONTAL_ALIGNMENT_CENTER, 111)
+		bar(Vector2(193, 154), 99, float(value) / target, accent)
 
 
 func plural(n: int, one: String, few: String, many: String) -> String:
@@ -7685,7 +7802,7 @@ func sys_items() -> Array:
 	var a := ["save"]
 	if has_save:
 		a.append("load")
-	a += ["vol", "res", "full", "scale", "mini", "time", "bspeed", "cach", "cbat", "help", "title", "quit"]
+	a += ["music_volume", "effects_volume", "res", "full", "scale", "mini", "time", "bspeed", "cach", "cbat", "help", "title", "quit"]
 	return a
 
 
@@ -7696,25 +7813,27 @@ func sys_label(id: String) -> Array:
 			return ["Сохранить игру", "Z"]
 		"load":
 			return ["Загрузить сохранение", "Z"]
-		"vol":
-			return ["Громкость", "◀ %d%% ▶" % roundi(music.master * 100)]
+		"music_volume":
+			return ["Громкость музыки", "‹ %d%% ›" % roundi(music.music_volume * 100)]
+		"effects_volume":
+			return ["Громкость эффектов", "‹ %d%% ›" % roundi(music.effects_volume * 100)]
 		"full":
 			return ["Весь экран", "вкл" if fs else "выкл"]
 		"res":
 			var rv: Vector2i = RES_LIST[res_i]
-			return ["Разрешение окна", "◀ " + ("авто" if res_i == 0 else "%d×%d" % [rv.x, rv.y]) + " ▶"]
+			return ["Разрешение окна", "‹ " + ("авто" if res_i == 0 else "%d×%d" % [rv.x, rv.y]) + " ›"]
 		"scale":
-			return ["Масштаб интерфейса", "◀ " + SCALE_NAMES[scale_mode] + " ▶"]
+			return ["Масштаб интерфейса", "‹ " + SCALE_NAMES[scale_mode] + " ›"]
 		"mini":
 			return ["Миникарта", "вкл" if show_minimap else "выкл"]
 		"time":
-			return ["Время суток", "◀ " + ["по часам", "утро", "день", "вечер", "ночь"][time_mode] + " ▶"]
+			return ["Время суток", "‹ " + ["по часам", "утро", "день", "вечер", "ночь"][time_mode] + " ›"]
 		"bspeed":
-			return ["Скорость боя", "◀ ×%d ▶" % bspeed]
+			return ["Скорость боя", "‹ ×%d ›" % bspeed]
 		"cach":
-			return ["Ролики достижений", "◀ " + ["все", "ключевые", "выкл"][cine_ach] + " ▶"]
+			return ["Ролики достижений", "‹ " + ["все", "ключевые", "выкл"][cine_ach] + " ›"]
 		"cbat":
-			return ["Ролики боя", "◀ " + ["полные", "короткие", "выкл"][cine_bat] + " ▶"]
+			return ["Ролики боя", "‹ " + ["полные", "короткие", "выкл"][cine_bat] + " ›"]
 		"help":
 			return ["Управление", "…"]
 		"title":
@@ -7730,8 +7849,10 @@ func sys_desc(id: String) -> String:
 			return "Записать игру. Целительница в любой деревне тоже сохраняет. Слот один — старое сохранение перезапишется."
 		"load":
 			return "Вернуться к последнему сохранению. Всё, что не сохранено, пропадёт."
-		"vol":
-			return "Громкость музыки и звуков: ←/→ или клик по строке (слева тише, справа громче). M — быстро вкл/выкл."
+		"music_volume":
+			return "←/→ — изменить громкость. M — выключить музыку или вернуть прежнюю громкость."
+		"effects_volume":
+			return "←/→ — громкость кликов, диалогов, звуков боя и других игровых эффектов."
 		"full":
 			return "Переключить полноэкранный режим (также F11). В полном экране используется разрешение монитора."
 		"res":
@@ -7765,9 +7886,9 @@ func sys_action(id: String, dir: String) -> void:
 			save_game()
 			music.play_sfx("coin")
 			show_toast("Игра сохранена")
-		"vol":
-			var d := -1 if dir == "left" else 1
-			music.master = clampf(snappedf(music.master + d * 0.1, 0.1), 0.0, 1.0)
+		"music_volume", "effects_volume":
+			var step := -0.1 if dir == "left" else 0.1
+			music.set(id, snappedf(float(music.get(id)) + step, 0.1))
 			music.play_sfx("cursor")
 			save_settings()
 		"full":
@@ -7832,20 +7953,34 @@ func sys_action(id: String, dir: String) -> void:
 				get_tree().reload_current_scene()
 
 
+func first_system_row(count: int) -> int:
+	return clampi(menu_sel - SETTINGS_ROWS + 2, 0, maxi(0, count - SETTINGS_ROWS))
+
+
+func system_row(index: int) -> Rect2:
+	return Rect2(14, 28 + index * SETTINGS_ROW_HEIGHT, 278, SETTINGS_ROW_HEIGHT)
+
+
 func draw_system(lst: Array, X: float) -> void:
-	for i in lst.size():
-		var y := 28 + i * 9
+	var first := first_system_row(lst.size())
+	for i in range(first, mini(lst.size(), first + SETTINGS_ROWS)):
+		var row := system_row(i - first)
 		var id: String = lst[i]
+		var y := row.position.y + 9.5
 		if i == menu_sel:
 			chip.bg_color = Color("#f0c0b0") if sys_confirm == i else Color("#ece2cc")
-			chip.draw(get_canvas_item(), Rect2(X - 4, y, 284, 9))
-		var lb := sys_label(id)
-		var col := Color("#a03a3a") if id in ["title", "quit"] else INK
+			chip.draw(get_canvas_item(), row.grow(-0.5))
+		var label := sys_label(id)
+		var danger := id in ["title", "quit"]
 		if sys_confirm == i:
-			txt(Vector2(X, y + 7.5), lb[0] + " — точно? Z — да", 8, Color("#a03a3a"))
+			txt(Vector2(X, y), label[0] + " — точно? Z — да", 8, Color("#a03a3a"))
 		else:
-			txt(Vector2(X, y + 7.5), lb[0], 8, col)
-			txt(Vector2(X, y + 7.5), lb[1], 8, Color("#6a6078"), HORIZONTAL_ALIGNMENT_RIGHT, 276)
+			txt(Vector2(X, y), label[0], 8, Color("#a03a3a") if danger else INK)
+			txt(Vector2(X, y), label[1], 8, Color("#6a6078"), HORIZONTAL_ALIGNMENT_RIGHT, 268)
+	var rail := Rect2(298, 29, 2, SETTINGS_ROWS * SETTINGS_ROW_HEIGHT - 2)
+	draw_rect(rail, Color("#d8cfbf"))
+	var row_height := rail.size.y / lst.size()
+	draw_rect(Rect2(rail.position + Vector2(0, first * row_height), Vector2(rail.size.x, SETTINGS_ROWS * row_height)), Color("#7d617e"))
 	var sel: String = lst[mini(menu_sel, lst.size() - 1)]
 	draw_desc(sys_desc(sel) + ("" if sel != "save" else "  Сейчас: ур. %d, %d монет." % [lvl, gold]))
 
@@ -7853,7 +7988,8 @@ func draw_system(lst: Array, X: float) -> void:
 func save_settings() -> void:
 	if auto:
 		return
-	var d := {"vol": music.master, "full": DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN,
+	var d := {"music_volume": music.music_volume, "effects_volume": music.effects_volume,
+		"music_restore": music.last_music_volume, "full": DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN,
 		"mini": show_minimap, "time": time_mode, "res": res_i, "scale": scale_mode, "bspeed": bspeed, "cach": cine_ach, "cbat": cine_bat}
 	var f := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
 	if f:
@@ -7866,7 +8002,9 @@ func load_settings() -> void:
 	var d = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS_PATH))
 	if not (d is Dictionary):
 		return
-	music.master = float(d.get("vol", 0.8))
+	music.last_music_volume = clampf(float(d.get("music_restore", 0.8)), 0.1, 1.0)
+	music.music_volume = float(d.get("music_volume", d.get("vol", 0.8)))
+	music.effects_volume = float(d.get("effects_volume", 0.75))
 	show_minimap = bool(d.get("mini", true))
 	time_mode = int(d.get("time", 0))
 	bspeed = clampi(int(d.get("bspeed", 1)), 1, 3)
@@ -9299,7 +9437,7 @@ func draw_world_glow(ci: CanvasItem) -> void:
 		return
 	var tint := time_tint()
 	var night := tint.a > 0.3 and ptile.y < 40
-	var c0 := cam.round()
+	var c0 := cam
 	if night:
 		var lp := player_px() - c0 + Vector2(8, 8)
 		for i in 4:
@@ -9797,7 +9935,7 @@ func draw_cine_frame(slot: String) -> void:
 	cine_lib.frame_ticks(fr, r.grow(1), cine_lib.GILT)
 	var title: String = c.get("title", "")
 	if mode == "big":
-		cine_lib.medal(fr, r.end - Vector2(r.size.x - 8, -13), 5, cine_lib.GILT)
+		fr.draw_texture_rect(painted.achievement(c.get("theme", 7)), Rect2(r.position.x + 1, r.end.y + 5, 15, 15), false)
 		fr.draw_string(font, Vector2(r.position.x + 19, r.end.y + 16), title, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 22, 10, INK)
 		var sub: String = c.get("sub", "")
 		fr.draw_string(font, Vector2(outer.position.x, r.end.y + 26), sub, HORIZONTAL_ALIGNMENT_CENTER, outer.size.x, 7, Color("#6a5a7a"))
@@ -9805,7 +9943,7 @@ func draw_cine_frame(slot: String) -> void:
 			var tp := Vector2(outer.end.x - 9, outer.end.y - 7)
 			fr.draw_colored_polygon(PackedVector2Array([tp, tp + Vector2(6, 0), tp + Vector2(3, 4)]), INK)
 	else:
-		cine_lib.medal(fr, Vector2(r.position.x + 6, r.end.y + 11), 4.5, cine_lib.GILT)
+		fr.draw_texture_rect(painted.achievement(c.get("theme", 7)), Rect2(r.position.x, r.end.y + 5, 13, 13), false)
 		var lines := wrap_text(title, r.size.x - 16, 7)
 		for i in mini(2, lines.size()):
 			fr.draw_string(font, Vector2(r.position.x + 15, r.end.y + (13 if lines.size() == 1 else 9 + i * 8)),
@@ -9816,6 +9954,8 @@ func ach_cine(aid: String) -> Dictionary:
 	if ACH_CINE.has(aid):
 		var c := {"kind": ACH_CINE[aid], "mode": "anime", "dur": 4.6}
 		match aid:
+			"first_spell":
+				c["element"] = spell_style(last_spell, D.SPELLS[last_spell]["el"])
 			"wins1", "st_shiny1":
 				c["sp"] = last_kill
 			"craft1", "st_crafted1":
@@ -9865,10 +10005,11 @@ func ach_announce(aid: String) -> void:
 	var key: bool = c.get("mode", "") == "anime"
 	if c.is_empty() or cine_ach == 2 or (cine_ach == 1 and not key) or not cine_ok():
 		show_toast(a["name"])
-		toast_achievement = a["name"]
+		toast_achievement = aid
 		music.play_sfx("coin")
 		return
 	c["title"] = a["name"]
+	c["theme"] = achievement_theme(a)
 	c["sub"] = String(a["desc"]) + "  +20 монет"
 	play_cine(c)
 	toast = ""
@@ -9886,6 +10027,7 @@ func replay_ach(aid: String) -> void:
 		c["mode"] = "big"
 	var a: Dictionary = ACH[int(ach_idx.get(aid, 0))]
 	c["title"] = a["name"]
+	c["theme"] = achievement_theme(a)
 	c["sub"] = a["desc"]
 	play_cine(c)
 
